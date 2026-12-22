@@ -10,8 +10,9 @@ import { MAX_BODY, sync } from './sync.js';
 const PUBLIC = new Set(['/.well-known/assetlinks.json', '/manifest.webmanifest', '/sw.js',
   '/icon-192.png', '/icon-512.png', '/icon-512-mask.png']);
 
+/* the only other server the app talks to is the product search, see SHOP PRODUCTS in index.html */
 const CSP = "default-src 'none'; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; font-src data:; " +
-  "img-src 'self' data:; connect-src 'self'; manifest-src 'self'; worker-src 'self'; form-action 'self'; " +
+  "img-src 'self' data:; connect-src 'self' https://search.openfoodfacts.org; manifest-src 'self'; worker-src 'self'; form-action 'self'; " +
   "base-uri 'none'; frame-ancestors 'none'";
 const CSP_NO_SCRIPT = CSP.replace("script-src 'self' 'unsafe-inline'; ", '');
 

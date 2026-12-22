@@ -141,8 +141,9 @@ for the same day; deleting it from Progress's weigh-in list re-enables them.
   keeps projecting forward from there — the deficit-bank stats stay purely food-log driven,
   only the weight trajectory gets recalibrated.
 - **Protein target** — bodyweight × your chosen g/kg (Progress → Protein). Meals and
-  favourites can carry a protein figure, and the Today screen shows a simple bar
-  against that target — more is never penalised the way excess calories are.
+  favourites can carry protein, fat and carbs in grams (one decimal). The Today screen shows
+  a simple bar for protein against that target — more is never penalised the way excess
+  calories are — and the plain totals for fat and carbs, which have no target.
 - **To go** — projected weight now, minus target weight.
 
 Because it is a model and not a measurement, drift is expected. The 7700 kcal per kg
@@ -183,6 +184,46 @@ directly, like a meal — not rescaled by bodyweight the way PLAN items are). Ch
 "save to favourite exercises" keeps it in Favourites → **Favourite exercises**, so it's a
 single tap to log again later — the same favourite/new-entry pattern the food side
 already uses.
+
+## Variants
+
+A favourite can hold up to 100 variants, each with its own name, kcal and macros: *Coffee* with
+black, with milk, milk and sugar. **+ Add variant** in the favourite editor makes them; on a
+favourite that already exists, its current numbers become the first variant. Tapping the favourite
+in the Add-meal sheet then shows the variants, with the one used most already chosen, and logs
+"Coffee, with milk". **+ New variant** in that sheet adds one on the spot. The search also looks at
+variant names.
+
+Changing or deleting a variant never changes meals that are already logged. A favourite and its
+variants are one record for the sync, so if two devices change the same favourite at the same time,
+both versions are shown under **Needs a look**.
+
+## Shop products
+
+**Find a shop product** (in a new entry, in a favourite, and as **+ From a product** for a
+variant) searches [Open Food Facts](https://world.openfoodfacts.org) by name, brand or barcode,
+for products sold in Poland, optionally only those of Auchan, Carrefour or Kaufland. The shops
+have no public database of their own. Pick a product and a portion, and the form is filled in.
+
+- The search runs on the button, not while typing: their limit is 10 searches a minute per
+  user, and the app stops at 9. The device asks them directly and sends only the search words.
+- The data is made by volunteers under the
+  [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). Numbers can be missing
+  or wrong, and many products have no shop, so "All shops" finds more.
+- What is saved is a copy. Later changes in their database do not change a favourite.
+
+**Scan** (next to the search in the Add-meal sheet) reads the barcode with the camera. It uses the
+barcode reader of the browser, so the button only appears where there is one: Chrome on Android,
+not iPhone or most desktop browsers. Typing the digits works everywhere. No picture leaves the device.
+
+A favourite or variant that came from a product keeps its barcode. Scanning it again opens that
+favourite, with your own numbers and also offline. A product that is missing in the database can
+be typed from its label once (**Type the label**, numbers for 100 g), and is then remembered too.
+
+## Changing a logged meal
+
+Tap a meal on Today or in the calendar to change its name, portion or numbers. The favourite it
+came from stays as it is.
 
 ## Food categories
 

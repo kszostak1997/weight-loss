@@ -15,7 +15,7 @@
 const Cloud = (() => {
   const KEY = 'ledger-cloud', OLD_KEYS = ['ledger-v2', 'ledger-v1'], OLD_STATUS = 'ledger-old-data';
   const SHELL = 'ledger-shell-2', SHELL_FILES = ['./', './sync.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
-  const MAX_OPS = 200, MAX_CHARS = 200000;
+  const MAX_OPS = 200, MAX_CHARS = 200000, MACROS = ['protein', 'fat', 'carbs'];
 
   /* ---------- the app's object <-> records ---------- */
   const empty = () => ({ profile:null, favs:[], entries:{}, seen:{}, weighIns:{}, activity:{}, customEx:{}, exFavs:[], settings:{ stepGoal:8000 } });
@@ -27,6 +27,8 @@ const Cloud = (() => {
   });
 
   const without = (o, f) => { const c = Object.assign({}, o); delete c[f]; return c; };
+
+  const variantUse = (f, v) => (f.id + '_' + v.id).slice(0, 64);
 
   function explode(db){
     const out = {}, put = (k, v) => { out[k] = canon(v); };
@@ -43,9 +45,12 @@ const Cloud = (() => {
     });
     [['favs', 'fav'], ['exFavs', 'exFav']].forEach(([field, kind]) => (db[field] || []).forEach(f => {
       const c = without(f, 'uses');
+      if(c.variants) c.variants = c.variants.map(v => without(v, 'uses'));
       if(c.categories) c.categories = [...c.categories].sort();
       put(kind + '/' + f.id, c);
-      if(f.uses) put(kind + 'Use/' + f.id, f.uses);    // counted apart, so using a favourite never clashes with editing it
+      /* counted apart, so using a favourite never clashes with editing it */
+      if(f.uses) put(kind + 'Use/' + f.id, f.uses);
+      (f.variants || []).forEach(v => { if(v.uses) put(kind + 'Use/' + variantUse(f, v), v.uses); });
     }));
     Object.entries(db.seen || {}).forEach(([k, on]) => { if(on) put('seen/' + k, 1); });
     return out;
@@ -65,6 +70,7 @@ const Cloud = (() => {
       else if(kind === 'fav' || kind === 'exFav'){
         const use = recs[kind + 'Use/' + a];
         v.uses = use ? JSON.parse(use[0]) : 0;
+        (v.variants || []).forEach(x => { const n = recs[kind + 'Use/' + variantUse(v, x)]; x.uses = n ? JSON.parse(n[0]) : 0; });
         if(kind === 'fav' && !v.categories) v.categories = ['main'];
         db[kind + 's'].push(v);
       }
@@ -247,9 +253,10 @@ const Cloud = (() => {
       if(!x || typeof x !== 'object' || !String(x.name || '').trim()){ skipped.push(where); return null; }
       const c = Object.assign({}, x, { name:String(x.name).slice(0, 500), kcal:Math.max(0, number(x.kcal)) });
       if(!ID.test(String(c.id))) c.id = 'x' + hash(where + i + canon(x)); else c.id = String(c.id);
-      if('protein' in c) c.protein = Math.max(0, number(c.protein));
+      MACROS.forEach(f => { if(f in c) c[f] = Math.max(0, number(c[f])); });
       if('t' in c && !/^\d{1,2}:\d{2}$/.test(c.t)) delete c.t;
       if('at' in c && !Number.isFinite(c.at)) delete c.at;
+      if('code' in c && !/^\d{8,14}$/.test(c.code)) delete c.code;
       return c;
     };
     /* older items have no `at` yet: take it from their date, time and place in the list */
@@ -273,6 +280,12 @@ const Cloud = (() => {
     db.favs = (raw.favs || []).map((x, i) => item(x, 'a favourite', i)).filter(Boolean).map(f => {
       if(!Array.isArray(f.categories)) f.categories = f.category ? [f.category] : ['main'];
       f.note = String(f.note || '').slice(0, 1000);
+      if(f.variants){
+        const ids = new Set();
+        f.variants = (Array.isArray(f.variants) ? f.variants : []).slice(0, 100).map((x, i) => item(x, 'a variant of ' + f.name, i))
+          .filter(v => v && !ids.has(v.id) && ids.add(v.id)).map(v => Object.assign(v, { name:v.name.slice(0, 100) }));
+        if(!f.variants.length) delete f.variants;
+      }
       return without(f, 'category');
     });
     db.exFavs = (raw.exFavs || []).map((x, i) => item(x, 'a favourite exercise', i)).filter(Boolean);
@@ -301,7 +314,9 @@ const Cloud = (() => {
     const st = load(), cloud = implode(st.recs);
 
     /* the same favourite can have another id on another device */
-    const alike = f => canon([f.name.trim().toLowerCase(), f.kcal, f.protein || 0, f.note || '', [...(f.categories || [])].sort(), !!f.byCount, f.byCount ? f.unit : '']);
+    const numbers = x => [x.kcal, ...MACROS.map(k => x[k] || 0)];
+    const alike = f => canon([f.name.trim().toLowerCase(), numbers(f), f.note || '', [...(f.categories || [])].sort(), !!f.byCount, f.byCount ? f.unit : '',
+      (f.variants || []).map(v => [v.name.trim().toLowerCase(), numbers(v)])]);
     const uses = [];
     ['favs', 'exFavs'].forEach(field => {
       const have = new Map(cloud[field].map(f => [alike(f), f]));
@@ -373,7 +388,9 @@ const Cloud = (() => {
   function describe(k, text){
     if(text == null) return 'nothing';
     const v = JSON.parse(text), f = k.split('/')[1];
-    if(v && typeof v === 'object') return v.name + ', ' + v.kcal + ' kcal' + (v.byCount ? ' per ' + (v.unit || 'rep') : '') + (v.protein ? ', ' + v.protein + ' g protein' : '') + (v.note ? ', ' + v.note : '');
+    const macros = x => MACROS.filter(m => x[m]).map(m => ', ' + x[m] + ' g ' + m).join('');
+    if(v && v.variants) return v.name + (v.note ? ' (' + v.note + ')' : '') + ': ' + v.variants.map(x => x.name + ' ' + x.kcal + ' kcal' + macros(x)).join('; ');
+    if(v && typeof v === 'object') return v.name + ', ' + v.kcal + ' kcal' + (v.byCount ? ' per ' + (v.unit || 'rep') : '') + macros(v) + (v.note ? ', ' + v.note : '');
     if(k.startsWith('weighIn/') || (k.startsWith('profile/') && (f === 'w' || f === 'tw'))) return v + ' kg';
     if(k === 'profile/pace') return v + ' kg a week';
     if(k === 'profile/h') return v + ' cm';
