@@ -153,12 +153,15 @@ try {
   t.eq((await d.sync({})).status, 401, 'changing the password logs every device out');
   t.eq([(await d.login(USER, PASS)).status, (await d.login(next.LEDGER_USERNAME, next.LEDGER_PASSWORD)).status], [401, 303], 'old password refused, new one works');
   t.ok((await d.sync({})).json.news.length > 0, 'the data is still there');
-  for (const [vars, what] of [[{}, 'no secrets'], [{ LEDGER_USERNAME: 'someone', LEDGER_PASSWORD: 'short' }, 'a short password']]) {
+  for (const [vars, what] of [[{}, 'no secrets'], [{ LEDGER_USERNAME: 'someone', LEDGER_PASSWORD: 'x7' }, 'a 2-character password']]) {
     await s.down(); await s.up(vars);
     const f = from(), p = await f.get('/');
     t.ok(p.status === 503 && /Almost ready/.test(p.text), `${what}: "Almost ready" page`, p.status);
-    t.eq([(await f.login('', '')).status, (await f.login('someone', 'short')).status, (await d.sync({})).status, (await f.get('/sync.js')).status], [503, 503, 503, 503], `${what}: nobody gets in`);
+    t.eq([(await f.login('', '')).status, (await f.login('someone', 'x7')).status, (await d.sync({})).status, (await f.get('/sync.js')).status], [503, 503, 503, 503], `${what}: nobody gets in`);
   }
+  await s.down(); await s.up({ LEDGER_USERNAME: 'someone', LEDGER_PASSWORD: 'x7q' });
+  const g = from();
+  t.eq([(await g.login('someone', 'x7')).status, (await g.login('someone', 'x7q')).status, (await g.sync({})).status], [401, 303, 200], 'a 3-character password works');
 } catch (e) { t.ok(false, 'crashed: ' + e.stack); console.log(s.log().slice(-3000)); }
 await s.stop();
 t.end();

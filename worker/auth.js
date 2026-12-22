@@ -6,11 +6,11 @@
    Why no slow password hash (PBKDF2, bcrypt)? Workers Free allows 10 ms of CPU
    per request, and 100,000 PBKDF2 rounds already take longer than that. A slow
    hash protects a password database that gets stolen; here there is none, the
-   password never leaves the secret. Guessing is stopped by the minimum length
-   and by the limits on login attempts instead.                              */
+   password never leaves the secret. Guessing is slowed down by the limits on
+   login attempts; how long it takes then depends on the password.                              */
 import { withSchema } from './schema.js';
 
-export const MIN_PASSWORD = 14;      // below the 15 characters that Chrome suggests
+export const MIN_PASSWORD = 3;       // chosen by the owner
 export const SESSION_DAYS = 30;
 export const COOKIE = '__Host-ledger';
 
