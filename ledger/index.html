@@ -101,6 +101,7 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .kv .v.pos{color:var(--good)}
 .kv .v.neg{color:var(--over)}
 .note{font-size:13px;font-weight:400;color:var(--ink-2);line-height:1.55;margin-top:12px}
+.note a{color:inherit}
 .note b{color:var(--ink);font-weight:700}
 
 /* ---------- meals ---------- */
@@ -616,6 +617,7 @@ button{background:none;border:0;padding:0;cursor:pointer}
       <div class="favlist" id="add-favs"></div>
     </div>
     <div id="tab-new" data-tabpanel="new" style="display:none">
+      <button class="btn ghost sm" id="n-find" style="margin-bottom:14px">Find a shop product</button>
       <div class="field"><label class="lbl">What did you eat</label><input id="n-name" placeholder="Chicken and rice" autocomplete="off"></div>
       <div class="row2">
         <div class="field"><label class="lbl">Kcal</label><input id="n-kcal" type="number" inputmode="numeric"></div>
@@ -662,6 +664,7 @@ button{background:none;border:0;padding:0;cursor:pointer}
   <div class="panel">
     <div class="grab"></div>
     <h2 id="fv-ttl">New favourite</h2>
+    <button class="btn ghost sm" id="fv-find" style="margin-bottom:14px">Find a shop product</button>
     <div class="field"><label class="lbl">Name</label><input id="fv-name" autocomplete="off"></div>
     <div id="fv-base">
       <div class="row2">
@@ -676,7 +679,7 @@ button{background:none;border:0;padding:0;cursor:pointer}
     <div class="field">
       <div class="lbl" id="fv-varhead" style="margin-bottom:7px">Variants</div>
       <div id="fv-vars"></div>
-      <button class="btn ghost sm" id="fv-addvar">+ Add variant</button>
+      <div class="row2"><button class="btn ghost sm" id="fv-addvar">+ Add variant</button><button class="btn ghost sm" id="fv-findvar">+ From a product</button></div>
       <div class="note" id="fv-varnote">For one thing in several versions, like coffee: black, with milk, with sugar.</div>
     </div>
     <div class="field"><label class="lbl">Portion note</label><input id="fv-note" placeholder="100 g / 1 bowl"></div>
@@ -691,6 +694,40 @@ button{background:none;border:0;padding:0;cursor:pointer}
     <button class="btn" id="fv-save">Save favourite</button>
     <div style="height:8px"></div>
     <button class="btn sm danger" id="fv-del" style="display:none">Delete favourite</button>
+  </div>
+</div>
+
+<div class="sheet" id="sheet-find">
+  <div class="veil" data-close></div>
+  <div class="panel">
+    <div class="grab"></div>
+    <div id="pf-list">
+      <h2>Find a shop product</h2>
+      <form class="field" id="pf-form" style="display:grid;grid-template-columns:1fr auto;gap:8px">
+        <input id="pf-q" type="search" enterkeyhint="search" placeholder="Lubella riso, or a barcode" autocomplete="off" aria-label="Product name or barcode">
+        <button class="btn sm" id="pf-go" style="width:auto;padding:0 18px">Search</button>
+      </form>
+      <div class="catchips" id="pf-shops">
+        <button class="on" data-v="">All shops</button>
+        <button data-v="auchan">Auchan</button>
+        <button data-v="carrefour">Carrefour</button>
+        <button data-v="kaufland">Kaufland</button>
+      </div>
+      <div class="favlist" id="pf-results"></div>
+    </div>
+    <div id="pf-one" style="display:none">
+      <h2 id="pf-name"></h2>
+      <div class="note" id="pf-per100" style="margin:-8px 0 14px"></div>
+      <div class="seg" id="pf-quick"></div>
+      <div class="field" style="margin-top:14px"><label class="lbl">Your portion in grams or ml</label><input id="pf-grams" type="number" inputmode="decimal"></div>
+      <div class="kv"><span class="k">That is</span><span class="v" id="pf-total">0<em>kcal</em></span></div>
+      <div class="note" id="pf-macros" style="margin-top:0;text-align:right"></div>
+      <div style="height:14px"></div>
+      <button class="btn" id="pf-use">Use this product</button>
+      <div style="height:8px"></div>
+      <button class="btn ghost sm" id="pf-back">Back to the results</button>
+    </div>
+    <div class="note">Products come from <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, a free database that everybody can edit. Compare with the label.</div>
   </div>
 </div>
 
@@ -1718,13 +1755,19 @@ function hideSheets(){
   if(document.activeElement) document.activeElement.blur();
   Cloud.catchUp();
 }
-function openSheet(id){
-  const had = sheetOpen;
+/* from one sheet to another. The first one keeps what was typed, so changes from
+   other devices have to wait (no catchUp here). */
+function swapSheet(id){
   document.querySelectorAll('.sheet.on').forEach(s => s.classList.remove('on'));
   $(id).classList.add('on');
   sheetOpen = id;
+}
+function openSheet(id, onTop){
+  const had = sheetOpen && !onTop;
+  swapSheet(id);
   const st = { screen:current, sheet:id };
-  /* a sheet opened from another sheet replaces it, so one back closes both */
+  /* a sheet opened from another sheet replaces it, so one back closes both;
+     with `onTop`, back returns to the sheet below */
   try{ had ? history.replaceState(st, '') : history.pushState(st, ''); }catch(e){}
 }
 function closeSheets(){
@@ -1758,7 +1801,7 @@ function show(name, mode){
 window.addEventListener('popstate', e => {
   const st = e.state || { screen:'today' };
   if(st.sheet){
-    if(sheetOpen !== st.sheet){ hideSheets(); $(st.sheet).classList.add('on'); sheetOpen = st.sheet; }
+    if(sheetOpen !== st.sheet) swapSheet(st.sheet);
     if(st.screen !== current) show(st.screen, 'pop');
     return;
   }
@@ -1856,7 +1899,7 @@ function openAdd(date){
   activeDate = date || today();
   addFavCat = ''; segSet('addfav-cats', '');
   $('fav-search').value = ''; renderFavList($('add-favs'), false, '', addFavCat);
-  $('n-name').value = ''; fillFields('n', null); $('n-mult').value = 1;
+  $('n-name').value = ''; newNote = ''; fillFields('n', null); $('n-mult').value = 1;
   setMultiSeg('n-cat', []);
   const same = activeDate === today();
   $('add-ttl').textContent = same ? '' : 'Adding to ' + parseISO(activeDate).getDate() + ' ' + MON[parseISO(activeDate).getMonth()].slice(0,3);
@@ -1871,12 +1914,13 @@ $('fav-search').oninput = e => renderFavList($('add-favs'), false, e.target.valu
 function fillFields(form, x){ ['kcal', ...MACROS].forEach(k => { $(form + '-' + k).value = x && (x[k] || (k === 'kcal' && x[k] === 0)) ? x[k] : ''; }); }
 const readFields = form => Object.assign({ kcal:parseFloat($(form + '-kcal').value) }, Object.fromEntries(MACROS.map(k => [k, grams($(form + '-' + k).value)])));
 
+let newNote = '';      // the portion of a product that was looked up, for its favourite
 $('n-save').onclick = () => {
   const name = $('n-name').value.trim(), x = readFields('n'), kcal = x.kcal, mult = parseFloat($('n-mult').value) || 1;
   let categories = getMultiSeg('n-cat'); if(!categories.length) categories = ['main'];
   if(!name || !(kcal > 0)) return toast('Needs a name and a kcal number');
   if($('n-fav').checked && !db.favs.some(f => f.name.toLowerCase() === name.toLowerCase()))
-    db.favs.push(Object.assign({ id:uid(), name, note:'', categories, uses:1 }, x, { kcal:Math.round(kcal) }));
+    db.favs.push(Object.assign({ id:uid(), name, note:newNote, categories, uses:1 }, x, { kcal:Math.round(kcal) }));
   closeSheets(); addMeal(name, kcal * mult, activeDate, macrosOf(x, mult));
 };
 $('pt-mult').oninput = () => { segSet('pt-quick','__'); ptTotal(); };
@@ -1908,7 +1952,7 @@ function syncVariantRows(){
   const any = $('fv-vars').children.length > 0;
   $('fv-base').style.display = any ? 'none' : '';
   $('fv-varhead').style.display = any ? '' : 'none';
-  $('fv-varnote').style.display = any ? 'none' : '';
+  $('fv-varnote').style.display = $('fv-find').style.display = any ? 'none' : '';
 }
 function addVariant(){
   if($('fv-vars').children.length >= 100) return toast('100 variants is the limit');
@@ -1971,6 +2015,110 @@ $('fv-del').onclick = () => {
   db.favs = db.favs.filter(f => f.id !== editingFav.id);
   save(); closeSheets(); renderMe(); toast('Favourite deleted');
 };
+
+/* ================== SHOP PRODUCTS ==================
+   Search in Open Food Facts. The question goes from this device straight to them, because
+   their limits count per user: 10 searches a minute and no search while typing. They get
+   the search words, nothing else. */
+const PRODUCTS = 'https://search.openfoodfacts.org/search';
+const productCache = new Map();
+let productCalls = [], products = [], product = null, useProduct = null;
+
+/* their answer in the app's words, or null without a name or calories */
+function toProduct(h){
+  const n = h.nutriments || {}, first = v => Array.isArray(v) ? v[0] : String(v || '').split(',')[0], number = v => { const x = parseFloat(v); return x > 0 ? x : 0; };
+  const kcal = n['energy-kcal_100g'] != null ? number(n['energy-kcal_100g']) : number(n['energy-kj_100g']) / 4.184;
+  const name = String(h.product_name_pl || h.product_name || '').trim();
+  if(!name || (n['energy-kcal_100g'] == null && n['energy-kj_100g'] == null) || kcal > 950) return null;
+  return { name:name.slice(0, 100), brand:String(first(h.brands) || '').trim(), size:String(h.quantity || '').trim(), kcal,
+    protein:number(n.proteins_100g), fat:number(n.fat_100g), carbs:number(n.carbohydrates_100g),
+    pack:number(h.product_quantity), serving:number(h.serving_quantity) };
+}
+async function searchProducts(text, shop){
+  const clean = text.replace(/[^\p{L}\p{N}%.,-]+/gu, ' ').trim().toLowerCase();
+  const code = clean.replace(/ /g, '');
+  const q = /^\d{8,14}$/.test(code) ? 'code:' + code
+    : clean + ' countries_tags:"en:poland"' + (shop ? ' (stores_tags:"' + shop + '" OR brands_tags:"' + shop + '")' : '');
+  if(productCache.has(q)) return productCache.get(q);
+  productCalls = productCalls.filter(t => t > Date.now() - 60000);
+  if(productCalls.length >= 9) throw new Error('That was a lot of searches. Wait a minute, then try again.');
+  productCalls.push(Date.now());
+  let r;
+  try{
+    r = await fetch(PRODUCTS + '?' + new URLSearchParams({ q, langs:'pl,en', page_size:'40',
+      fields:'code,product_name,product_name_pl,brands,quantity,product_quantity,serving_quantity,nutriments' }),
+      { credentials:'omit', signal:AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined });
+  }catch(e){ throw new Error('Open Food Facts cannot be reached. Check your connection.'); }
+  if(!r.ok) throw new Error(r.status === 429 || r.status === 503 ? 'Open Food Facts is busy. Try again in a minute.' : 'The search did not work (' + r.status + ').');
+  const found = ((await r.json()).hits || []).map(toProduct).filter(Boolean);
+  productCache.set(q, found);
+  return found;
+}
+
+function openFind(use){
+  useProduct = use;
+  showProductList();
+  if(!products.length) $('pf-results').innerHTML = '';
+  openSheet('sheet-find', true);
+  if(!products.length) $('pf-q').focus();
+}
+function showProductList(){ $('pf-list').style.display = ''; $('pf-one').style.display = 'none'; }
+async function runFind(){
+  const text = $('pf-q').value.trim(), box = $('pf-results');
+  if(!text) return $('pf-q').focus();
+  const say = (title, more) => { box.innerHTML = '<div class="empty"><b>' + esc(title) + '</b>' + esc(more || '') + '</div>'; };
+  const shop = $('pf-shops').querySelector('.on').dataset.v;
+  products = []; $('pf-go').disabled = true; say('Searching…');
+  try{ products = await searchProducts(text, shop); }
+  catch(e){ return say('Not found', e.message); }
+  finally{ $('pf-go').disabled = false; }
+  if(!products.length) return say('Nothing found', shop ? 'Many products have no shop in the database. Try "All shops".' : 'Try fewer words or only the brand. You can always type the numbers from the label.');
+  $('pf-q').blur();
+  box.innerHTML = products.map((p, i) => '<button class="fav" data-product="' + i + '"><div class="fname">' + esc(p.name) +
+    '<div class="fmeta">' + esc([p.brand, p.size, macroText(p)].filter(Boolean).join(' · ')) + '</div></div>' +
+    '<div class="fkcal">' + fmt(p.kcal) + '</div><div class="plus">' + ICON_PLUS + '</div></button>').join('') +
+    '<div class="note">All numbers are for 100 g or 100 ml.</div>';
+}
+$('pf-form').onsubmit = e => { e.preventDefault(); runFind(); };
+$('pf-shops').addEventListener('click', e => { if(e.target.closest('button') && $('pf-q').value.trim()) setTimeout(runFind); });   // after the chip has changed
+$('pf-results').onclick = e => {
+  const b = e.target.closest('[data-product]'); if(!b) return;
+  product = products[+b.dataset.product];
+  $('pf-name').textContent = product.name + (product.brand ? ' · ' + product.brand : '');
+  $('pf-per100').textContent = 'In 100 g: ' + [fmt(product.kcal) + ' kcal', macroText(product)].filter(Boolean).join(' · ');
+  const sizes = [[100, '100 g'], [product.serving, 'Serving'], [product.pack, 'Whole pack']].filter(([g], i, all) => g > 0 && all.findIndex(x => x[0] === g) === i);
+  $('pf-quick').innerHTML = sizes.map(([g, label]) => '<button data-v="' + g + '">' + (label === '100 g' ? label : label + ' ' + grams(g) + ' g') + '</button>').join('');
+  setPortion(product.serving || (product.pack && product.pack <= 250 ? product.pack : 100));
+  $('pf-list').style.display = 'none'; $('pf-one').style.display = '';
+};
+function setPortion(g){ $('pf-grams').value = grams(g); portionTotal(); }
+const portionValues = () => { const part = (parseFloat($('pf-grams').value) || 0) / 100; return Object.assign({ kcal:Math.round(product.kcal * part) }, macrosOf(product, part)); };
+function portionTotal(){
+  const x = portionValues();
+  segSet('pf-quick', String(parseFloat($('pf-grams').value)));
+  setV('pf-total', fmt(x.kcal), 'kcal'); $('pf-macros').textContent = macroText(x);
+}
+$('pf-quick').onclick = e => { const b = e.target.closest('button'); if(b) setPortion(+b.dataset.v); };
+$('pf-grams').oninput = portionTotal;
+$('pf-back').onclick = showProductList;
+$('pf-use').onclick = () => {
+  const g = grams($('pf-grams').value);
+  if(!(g > 0)) return toast('How many grams is your portion?');
+  useProduct(product.name, portionValues(), g + ' g');
+  closeSheets();
+};
+
+$('n-find').onclick = () => openFind((name, x, note) => { $('n-name').value = name; fillFields('n', x); newNote = note; });
+$('fv-find').onclick = () => openFind((name, x, note) => { $('fv-name').value = name; fillFields('fv', x); $('fv-note').value = note; });
+$('fv-findvar').onclick = () => openFind((name, x, note) => {
+  /* the first empty row, or a new one; a favourite that had only one set of numbers keeps it as the first variant */
+  if(!$('fv-vars').children.length && $('fv-kcal').value !== '') addVariant();
+  const empty = [...$('fv-vars').children].find(r => !r.querySelector('.vn').value && Object.values(rowValues(r)).every(n => n === null));
+  const row = variantRow(Object.assign({ name }, x));
+  if(empty) empty.replaceWith(row);
+  if(!$('fv-note').value) $('fv-note').value = note;
+  syncVariantRows();
+});
 
 function openAddEx(date){
   activeExDate = date || today();
