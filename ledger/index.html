@@ -259,6 +259,19 @@ button{background:none;border:0;padding:0;cursor:pointer}
   72%{transform:scale(1)}
   100%{transform:scale(1);opacity:0}
 }
+.cloudbar{display:none;align-items:center;gap:12px;margin-top:12px;padding:10px 10px 10px 14px;background:var(--card);
+  border:1px solid var(--line);border-radius:14px;font-size:13px;line-height:1.4;color:var(--ink-2)}
+.cloudbar.on{display:flex}
+.cloudbar span{flex:1}
+.cloudbar button{flex:none;padding:9px 14px;border-radius:10px;background:var(--ink);color:#fff;font-size:13px;font-weight:700}
+.clash{padding:12px 0;border-bottom:1px solid var(--line)}
+.clash:last-child{border-bottom:0;padding-bottom:0}
+.clash b{display:block;font-size:15px;margin-bottom:4px}
+.clash div{font-size:13px;color:var(--ink-2)}
+.clash .row2{margin-top:10px}
+#loading{position:fixed;inset:0;z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;
+  padding:24px;background:var(--bg);color:var(--ink-2);text-align:center}
+#loading .btn{width:auto;padding:12px 22px;display:none}
 .toast{position:fixed;left:50%;bottom:calc(98px + var(--safe-b));transform:translateX(-50%) translateY(10px);
   background:var(--ink);color:#fff;padding:12px 18px;border-radius:12px;z-index:120;font-size:14px;font-weight:500;
   opacity:0;pointer-events:none;transition:.2s ease;max-width:88vw;text-align:center}
@@ -268,7 +281,9 @@ button{background:none;border:0;padding:0;cursor:pointer}
 </style>
 </head>
 <body>
+<div id="loading"><div id="loading-t">Loading your data…</div><button class="btn" id="loading-b">Try again</button></div>
 <div class="app">
+  <div class="cloudbar" id="cloudbar" role="status"><span id="cloudbar-t"></span><button id="cloudbar-b"></button></div>
 
   <!-- ============ TODAY ============ -->
   <section class="screen on" id="s-today">
@@ -519,12 +534,39 @@ button{background:none;border:0;padding:0;cursor:pointer}
       <button class="btn ghost sm" id="b-newexfav" style="margin-top:12px">+ New favourite exercise</button>
     </div>
 
+    <div class="card" id="clash-card" style="display:none">
+      <h3>Needs a look</h3>
+      <div class="note">Two devices had a different value for the same thing. One is in use, the other is kept here until you decide.</div>
+      <div id="clash-list"></div>
+    </div>
+
+    <div class="card">
+      <h3>Account</h3>
+      <div class="note" id="cl-status">—</div>
+      <button class="btn ghost sm" id="b-sync" style="margin-top:12px">Sync now</button>
+      <div style="height:8px"></div>
+      <button class="btn ghost sm" id="b-logout">Log out</button>
+      <div style="height:8px"></div>
+      <button class="btn ghost sm" id="b-logoutall">Log out on all devices</button>
+    </div>
+
+    <div class="card" id="old-card" style="display:none">
+      <h3>Data from before the login</h3>
+      <div class="note" id="old-note"></div>
+      <button class="btn ghost sm" id="b-oldopen" style="margin-top:12px">Upload it to your account</button>
+      <div style="height:8px"></div>
+      <button class="btn ghost sm" id="b-oldsave">Download it as a file</button>
+      <div style="height:8px"></div>
+      <button class="btn sm danger" id="b-olddel">Delete it from this browser</button>
+    </div>
+
     <div class="card">
       <h3>Data</h3>
       <button class="btn ghost sm" id="b-export">Export a backup file</button>
       <div style="height:8px"></div>
-      <button class="btn ghost sm" id="b-import">Restore from backup</button>
-      <div style="height:8px"></div>
+      <button class="btn ghost sm" id="b-import">Add data from a backup file</button>
+      <div class="note">Adding a backup only fills in what is missing. It never replaces or deletes what is already in your account.</div>
+      <div style="height:12px"></div>
       <button class="btn sm danger" id="b-reset">Erase everything</button>
       <input type="file" id="f-file" accept="application/json" hidden>
     </div>
@@ -676,32 +718,33 @@ button{background:none;border:0;padding:0;cursor:pointer}
   </div>
 </div>
 
+<div class="sheet" id="sheet-old">
+  <div class="veil" data-close></div>
+  <div class="panel">
+    <div class="grab"></div>
+    <h2>Data found in this browser</h2>
+    <div class="note" style="margin-top:0">This browser has data from before the login existed:</div>
+    <div id="old-counts" style="margin:10px 0"></div>
+    <div class="note" style="margin-bottom:14px">Uploading adds it to your account. The copy in this browser is not changed or deleted.</div>
+    <button class="btn" id="b-oldup">Upload to my account</button>
+    <div style="height:8px"></div>
+    <button class="btn ghost sm" data-close>Not now</button>
+  </div>
+</div>
+
 <div class="stamp" id="stamp"><b id="stamp-t"></b></div>
 <div class="toast" id="toast"></div>
+<script src="sync.js"></script>
 <script>
 /* =========================================================
    LEDGER — everything is predicted from what you log.
    No weigh-ins: current weight is simulated day by day from
    the running gap between maintenance and intake.
    ========================================================= */
-const KEY = 'ledger-v2';
 const KCAL_PER_KG = 7700;
 
-const store = {
-  async get(){
-    try{ if(window.storage){ const r = await window.storage.get(KEY); if(r && r.value) return JSON.parse(r.value); } }catch(e){}
-    try{ const s = localStorage.getItem(KEY); if(s) return JSON.parse(s); }catch(e){}
-    try{ const s = localStorage.getItem('ledger-v1'); if(s) return JSON.parse(s); }catch(e){}
-    return null;
-  },
-  async set(v){
-    const s = JSON.stringify(v);
-    try{ localStorage.setItem(KEY, s); }catch(e){}
-    try{ if(window.storage) await window.storage.set(KEY, s); }catch(e){}
-  }
-};
-
-let db = { profile:null, favs:[], entries:{}, seen:{}, weighIns:{}, activity:{}, customEx:{}, exFavs:[], settings:{ stepGoal:8000 } };
+/* stored on this device and in the cloud by sync.js */
+let db = Cloud.empty();
 let calMonth = new Date();
 let calSel = null, pending = null, editingFav = null, activeDate = null;
 let addFavCat = '', meFavCat = '', activeExDate = null, editingExFav = null;
@@ -1071,7 +1114,7 @@ function mealRows(list, c, st, d, del){
     const over = cum > maint;
     return '<div class="meal">' +
       '<span class="dot" style="background:' + (over ? c1('over') : c1(under)) + '"></span>' +
-      '<div class="mname">' + esc(m.name) + '<div class="mtime">' + m.t + (m.protein ? ' · ' + fmt(m.protein) + 'g protein' : '') + '</div></div>' +
+      '<div class="mname">' + esc(m.name) + '<div class="mtime">' + esc(m.t || '') + (m.protein ? ' · ' + fmt(m.protein) + 'g protein' : '') + '</div></div>' +
       '<div class="mkcal">' + fmt(m.kcal) + '</div>' +
       (del ? '<button class="del" data-del="' + m.id + '" data-date="' + d + '" aria-label="Remove">' + ICON_X + '</button>' : '') +
       '</div>';
@@ -1187,7 +1230,7 @@ function drawMonthCard(c, y, m){
 /* ================== PROGRESS ================== */
 /* the initial-setup form collapses to a summary once a profile exists;
    "Change initial setup" re-opens it, editing the very same fields */
-let bodyEditing = false;
+let bodyEditing = false, bodyTyped = false;
 function renderBodyCard(){
   const p = db.profile, editing = !p || bodyEditing;
   $('body-summary').style.display = editing ? 'none' : '';
@@ -1484,7 +1527,7 @@ function renderPace(){
     b.innerHTML = label + (v ? '<span class="sm2">' + Math.abs(v) + ' kg a week · ' + (v < 0 ? '−' : '+') + kcal + ' kcal a day</span>' : '');
     if(v === draft.pace) b.classList.add('on');
     b.onclick = () => {
-      draft.pace = v;
+      draft.pace = v; bodyTyped = true;
       if(db.profile){ db.profile.pace = v; save(); refreshAfterActivityChange(); }
       else renderPace();
     };
@@ -1547,13 +1590,13 @@ function renderExFavList(box, editable, filter){
 }
 
 /* ================== ACTIONS ================== */
-async function save(){ _sim = null; await store.set(db); }
+function save(){ _sim = null; Cloud.commit(db); }
 
 function addMeal(name, kcal, date, protein){
   const d = date || today();
   if(!db.entries[d]) db.entries[d] = [];
   const now = new Date();
-  db.entries[d].push({ id:uid(), name, kcal:Math.round(kcal), protein:Math.round(protein||0),
+  db.entries[d].push({ id:uid(), name, kcal:Math.round(kcal), protein:Math.round(protein||0), at:Date.now(),
     t:String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0') });
   save(); buzz(14);
   const c = calc();
@@ -1572,7 +1615,7 @@ function addMeal(name, kcal, date, protein){
 function addCustomEx(name, kcal, date){
   const d = date || today();
   if(!db.customEx[d]) db.customEx[d] = [];
-  db.customEx[d].push({ id:uid(), name, kcal:Math.round(kcal) });
+  db.customEx[d].push({ id:uid(), name, kcal:Math.round(kcal), at:Date.now() });
   save(); buzz(14);
   toast(name + ' added');
   refreshAfterActivityChange();
@@ -1604,6 +1647,8 @@ let current = 'today', sheetOpen = null;
 function hideSheets(){
   document.querySelectorAll('.sheet.on').forEach(s => s.classList.remove('on'));
   sheetOpen = null;
+  if(document.activeElement) document.activeElement.blur();
+  Cloud.catchUp();
 }
 function openSheet(id){
   const had = sheetOpen;
@@ -1630,6 +1675,8 @@ function show(name, mode){
   if(name === 'prog')     renderProg();
   if(name === 'me')       renderMe();
   current = name;
+  Cloud.catchUp();
+  drawCloud();
 
   if(mode === 'pop') return;
   const st = { screen:name };
@@ -1682,12 +1729,12 @@ document.addEventListener('click', e => {
     return;
   }
   const sx = e.target.closest('#f-sex button');
-  if(sx){ draft.sex = sx.dataset.v; segSet('f-sex', draft.sex); renderPace(); return; }
+  if(sx){ bodyTyped = true; draft.sex = sx.dataset.v; segSet('f-sex', draft.sex); renderPace(); return; }
   const pr = e.target.closest('#f-protein button');
   if(pr){
     draft.protein = +pr.dataset.v;
     if(db.profile){ db.profile.proteinPerKg = draft.protein; save(); refreshAfterActivityChange(); }
-    else { segSet('f-protein', pr.dataset.v); renderProteinNote(); }
+    else { bodyTyped = true; segSet('f-protein', pr.dataset.v); renderProteinNote(); }
     return;
   }
   const catseg = e.target.closest('#n-cat button, #fv-cat button');
@@ -1866,7 +1913,7 @@ $('exct-add').onclick = () => {
   closeSheets(); addCustomEx(pendingEx.name + ' × ' + n + ' ' + (pendingEx.unit||'reps'), pendingEx.kcal * n, activeExDate);
 };
 
-['f-w','f-tw','f-age','f-h'].forEach(id => $(id).addEventListener('input', () => { renderPace(); renderProteinNote(); }));
+['f-w','f-tw','f-age','f-h'].forEach(id => $(id).addEventListener('input', () => { bodyTyped = true; renderPace(); renderProteinNote(); }));
 
 $('b-save').onclick = () => {
   const age = +$('f-age').value, h = +$('f-h').value;
@@ -1877,8 +1924,8 @@ $('b-save').onclick = () => {
   if(!(tw > 20 && tw < 400))    return toast('Target weight should be in kg');
   const firstTime = !db.profile;
   db.profile = { sex:draft.sex, age, h, w, tw, pace:draft.pace, proteinPerKg:draft.protein };
-  bodyEditing = false;
-  save(); toast('Profile saved');
+  bodyEditing = bodyTyped = false;
+  save(); seedFavourites(); toast('Profile saved');
   if(firstTime) show('today'); else renderProg();
 };
 
@@ -1917,38 +1964,31 @@ $('a-stepgoal').onchange = e => {
 };
 
 $('b-export').onclick = () => {
-  const blob = new Blob([JSON.stringify(db, null, 2)], {type:'application/json'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob); a.download = 'ledger-backup-' + today() + '.json';
-  a.click(); URL.revokeObjectURL(a.href); toast('Backup downloaded');
+  download(JSON.stringify(db, null, 2), 'ledger-backup-' + today() + '.json');
+  toast('Backup downloaded');
 };
 $('b-import').onclick = () => $('f-file').click();
 $('f-file').onchange = e => {
   const f = e.target.files[0]; if(!f) return;
+  e.target.value = '';
   const r = new FileReader();
   r.onload = () => {
-    try{
-      const d = JSON.parse(r.result);
-      if(!d || typeof d !== 'object') throw 0;
-      db = Object.assign({ profile:null, favs:[], entries:{}, seen:{}, weighIns:{}, activity:{}, customEx:{}, exFavs:[], settings:{ stepGoal:8000 } }, d);
-      db.weighIns = db.weighIns || {}; db.activity = db.activity || {};
-      db.customEx = db.customEx || {}; db.exFavs = db.exFavs || [];
-      db.settings = Object.assign({ stepGoal:8000 }, db.settings || {});
-      db.favs.forEach(f => { if(!f.categories) f.categories = f.category ? [f.category] : ['main']; });
-      renderProg._loaded = false; bodyEditing = false; save(); show('today'); toast('Backup restored');
-    }catch(err){ toast('That file could not be read'); }
+    try{ bringIn(JSON.parse(r.result)); }
+    catch(err){ toast('That file could not be read'); }
   };
   r.readAsText(f);
 };
 $('b-reset').onclick = () => {
-  if(!confirm('Erase your profile, entries and favourites? This cannot be undone.')) return;
-  db = { profile:null, favs:[], entries:{}, seen:{}, weighIns:{}, activity:{}, customEx:{}, exFavs:[], settings:{ stepGoal:8000 } };
-  renderProg._loaded = false; bodyEditing = false; save(); show('prog'); toast('Everything erased');
+  if(!confirm('Erase your profile, entries and favourites, in the cloud and on all your devices? This cannot be undone.')) return;
+  db = Cloud.empty();
+  Cloud.settleAll();
+  renderProg._loaded = false; bodyEditing = bodyTyped = false; save(); show('prog'); toast('Everything erased');
 };
 $('c-prev').onclick = () => { calMonth.setMonth(calMonth.getMonth()-1); renderCal(); };
 $('c-next').onclick = () => { calMonth.setMonth(calMonth.getMonth()+1); renderCal(); };
 
 /* ================== BOOT ================== */
+/* the starter favourites have fixed ids, so two new devices do not add them twice */
 const SEED = [
   ['Coffee with milk',45,'1 mug',2,['drinks']], ['Scrambled eggs, 3',250,'3 eggs + butter',18,['breakfast']],
   ['Porridge with milk',320,'60 g oats',12,['breakfast']], ['Banana',105,'medium',1,['snacks','breakfast']],
@@ -1958,22 +1998,149 @@ const SEED = [
   ['Olive oil',120,'1 tbsp',0,['main']], ['Beer',210,'500 ml',2,['drinks']]
 ];
 
+/* Once per account: a first set of favourites to try things out with. Waits for
+   a profile, so somebody who first brings in a backup gets their own list only. */
+function seedFavourites(){
+  if(db.seen.seeded || !db.profile || oldWaiting()) return;
+  if(!db.favs.length) db.favs = SEED.map(([name,kcal,note,protein,categories], i) => ({ id:'seed-' + (i+1), name, kcal, protein:protein||0, note, categories, uses:0 }));
+  db.seen.seeded = 1;
+  save();
+}
+
+/* ================== CLOUD ================== */
+let started = false;
+const plural = (n, one, many) => fmt(n) + ' ' + (n === 1 ? one : many || one + 's');
+const oldWaiting = () => { const o = Cloud.oldData(); return o && o.status === 'new' ? o : null; };
+
+/* typing or an open sheet: hold back what other devices changed until it is done */
+function busy(){
+  const a = document.activeElement;
+  return !!(sheetOpen && sheetOpen !== 'sheet-old') || (bodyTyped && current === 'prog') || !!(a && a.matches('input:not([type=checkbox]):not([type=file])'));
+}
+
+/* called with fresh data: at the start, and whenever another device changed something */
+function showData(fresh){
+  db = fresh; _sim = null;
+  renderProg._loaded = false; bodyTyped = false;
+  seedFavourites();
+  if(started){
+    if(current === 'today') renderToday(false);
+    if(current === 'activity') renderActivity();
+    if(current === 'cal') renderCal();
+    if(current === 'prog') renderProg();
+    if(current === 'me') renderMe();
+    return;
+  }
+  started = true;
+  $('loading').style.display = 'none';
+  const old = oldWaiting();
+  if(db.profile || old) show('today', 'replace');
+  else { show('prog', 'replace'); toast('Start here: your body and your goal'); }
+  if(old && !db.profile) openOld();
+}
+
+function drawCloud(){
+  const s = Cloud.status(), clashes = Cloud.conflicts(), old = Cloud.oldData();
+  const n = s.waiting ? plural(s.waiting, 'change is', 'changes are') + ' saved on this device and will be sent later.' : '';
+  $('cl-status').textContent =
+    s.state === 'loggedout' ? 'Logged out. ' + n :
+    s.state === 'offline'   ? 'Offline. ' + (n || 'You can keep logging, it is sent when you are back online.') :
+    s.state === 'error'     ? 'The server has a problem at the moment. ' + (n || 'Trying again every minute.') :
+    s.waiting ? 'Sending your changes…' :
+    s.last ? 'Everything is in the cloud. Last checked at ' + new Date(s.last).toLocaleTimeString('en-GB', { hour:'2-digit', minute:'2-digit' }) + '.' : 'Connecting…';
+  if(s.refused.length) $('cl-status').textContent += ' Not accepted by the server, so only on this device: ' + s.refused.map(Cloud.label).join(', ') + '.';
+
+  $('clash-card').style.display = clashes.length ? '' : 'none';
+  $('clash-list').innerHTML = clashes.map(c =>
+    '<div class="clash"><b>' + esc(c.title) + '</b><div>In use: ' + esc(c.kept) + '</div><div>Other: ' + esc(c.other) + '</div>' +
+    '<div class="row2"><button class="btn ghost sm" data-clash="' + c.id + '">Keep as it is</button>' +
+    '<button class="btn ghost sm" data-clash="' + c.id + '" data-other="1">Use the other</button></div></div>').join('');
+
+  $('old-card').style.display = old ? '' : 'none';
+  if(old){
+    $('old-note').textContent =
+      old.status === 'uploaded' ? 'Already uploaded to your account. The original copy is still in this browser.' :
+      old.status === 'unreadable' ? 'This browser has old data that cannot be read. You can download it as it is.' :
+      'This browser has data that is not in your account yet.';
+    $('b-oldopen').style.display = old.counts ? '' : 'none';
+  }
+
+  /* one line at the top of the app, only when something needs the user */
+  const bar =
+    s.state === 'loggedout' ? ['You are logged out. New entries stay on this device until you log in.', 'Log in', () => location.assign('login')] :
+    old && old.status === 'new' ? ['This browser has data that is not in your account yet.', 'Look', openOld] :
+    clashes.length && current !== 'me' ? [plural(clashes.length, 'thing was', 'things were') + ' different on another device.', 'Look', () => show('me')] : null;
+  $('cloudbar').classList.toggle('on', !!bar);
+  if(bar){ $('cloudbar-t').textContent = bar[0]; $('cloudbar-b').textContent = bar[1]; $('cloudbar-b').onclick = bar[2]; }
+}
+
+$('clash-list').onclick = e => { const b = e.target.closest('[data-clash]'); if(b) Cloud.settle(+b.dataset.clash, !!b.dataset.other); };
+$('b-sync').onclick = async () => { const ok = await Cloud.sync(); drawCloud(); toast(ok ? 'Up to date' : 'Could not reach your account'); };
+const leave = async everywhere => { const problem = await Cloud.logout(everywhere); if(problem) alert(problem + '.'); };
+$('b-logout').onclick = () => leave(false);
+$('b-logoutall').onclick = () => { if(confirm('Log out on every device, including this one?')) leave(true); };
+
+/* ---- data from before the login, and backup files ---- */
+function openOld(){
+  const old = Cloud.oldData(); if(!old || !old.counts) return;
+  const c = old.counts;
+  $('old-counts').innerHTML = [
+    ['Profile', c.profile ? 'yes' : 'no'], ['Food', plural(c.meals, 'entry', 'entries') + ' on ' + plural(c.days, 'day')],
+    ['Weigh-ins', fmt(c.weighIns)], ['Days with activity', fmt(c.activity)], ['Extra exercises', fmt(c.exercises)],
+    ['Favourites', fmt(c.favs + c.exFavs)],
+  ].map(([k, v]) => '<div class="kv"><span class="k">' + k + '</span><span class="v">' + v + '</span></div>').join('');
+  openSheet('sheet-old');
+}
+$('b-oldopen').onclick = openOld;
+$('b-oldup').onclick = async () => {
+  const old = Cloud.oldData(), b = $('b-oldup'); if(!old) return;
+  b.disabled = true; b.textContent = 'Uploading…';
+  const done = await bringIn(JSON.parse(old.text));
+  if(done){ Cloud.oldDataUploaded(old); closeSheets(); }
+  b.disabled = false; b.textContent = 'Upload to my account';
+  drawCloud();
+};
+$('b-oldsave').onclick = () => { const o = Cloud.oldData(); if(o) download(o.text, 'ledger-old-data-' + today() + '.json'); };
+$('b-olddel').onclick = () => {
+  const o = Cloud.oldData(); if(!o) return;
+  if(!confirm((o.status === 'uploaded' ? '' : 'This data is NOT in your account yet. ') + 'Delete the old copy from this browser? This cannot be undone.')) return;
+  Cloud.deleteOldData(); drawCloud(); toast('Old copy deleted');
+};
+
+async function bringIn(raw){
+  let r;
+  try{ r = await Cloud.bringIn(raw); }
+  catch(e){ toast('That is not a Ledger backup'); return false; }
+  if(!r.ok){
+    alert(r.partly ? 'The connection was lost part-way. Please try again: what is already uploaded will not be added twice.'
+                   : 'Your account cannot be reached. Check your connection and that you are logged in, then try again.');
+    return false;
+  }
+  const text = [r.added ? plural(r.added, 'item') + ' added.' : 'Everything in it was already in your account.'];
+  if(r.differ) text.push(plural(r.differ, 'item') + ' had a different value in your account. Both are kept: see Favourites, "Needs a look".');
+  if(r.skipped.length) text.push('Could not be used: ' + [...new Set(r.skipped)].join(', ') + '.');
+  alert(text.join('\n\n'));
+  return true;
+}
+function download(text, name){
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([text], {type:'application/json'})); a.download = name;
+  a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+}
+
 (async function boot(){
-  const loaded = await store.get();
-  if(loaded) db = Object.assign({ profile:null, favs:[], entries:{}, seen:{}, weighIns:{}, activity:{}, customEx:{}, exFavs:[], settings:{ stepGoal:8000 } }, loaded);
-  delete db.weights;
-  db.weighIns = db.weighIns || {}; db.activity = db.activity || {};
-  db.customEx = db.customEx || {}; db.exFavs = db.exFavs || [];
-  db.settings = Object.assign({ stepGoal:8000 }, db.settings || {});
-  /* a food can be more than one thing (yoghurt is a snack AND breakfast) —
-     migrate anyone's already-saved single `category` string up to an array */
-  db.favs.forEach(f => { if(!f.categories) f.categories = f.category ? [f.category] : ['main']; });
-  if(!db.favs.length) db.favs = SEED.map(([name,kcal,note,protein,categories]) => ({ id:uid(), name, kcal, protein:protein||0, note, categories:categories||['main'], uses:0 }));
   calSel = today();
-  if(!db.profile){ show('prog', 'replace'); toast('Start here: your body and your goal'); }
-  else show('today', 'replace');
-  try{ if('serviceWorker' in navigator && location.protocol.startsWith('http'))
-    navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){}
+  try{ if('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{}); }catch(e){}
+  const first = async go => {
+    $('loading-t').textContent = 'Loading your data…'; $('loading-b').style.display = 'none';
+    await go();
+    if(started) return;
+    if(Cloud.status().state === 'loggedout') return location.replace('login');
+    $('loading-t').textContent = 'Your account cannot be reached. Check your connection.';
+    $('loading-b').style.display = 'block';
+  };
+  $('loading-b').onclick = () => first(Cloud.sync);
+  first(() => Cloud.start({ show:showData, busy, status:drawCloud, toast }));
 })();
 </script>
 </body>
