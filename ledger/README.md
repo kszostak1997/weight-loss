@@ -141,8 +141,9 @@ for the same day; deleting it from Progress's weigh-in list re-enables them.
   keeps projecting forward from there — the deficit-bank stats stay purely food-log driven,
   only the weight trajectory gets recalibrated.
 - **Protein target** — bodyweight × your chosen g/kg (Progress → Protein). Meals and
-  favourites can carry a protein figure, and the Today screen shows a simple bar
-  against that target — more is never penalised the way excess calories are.
+  favourites can carry protein, fat and carbs in grams (one decimal). The Today screen shows
+  a simple bar for protein against that target — more is never penalised the way excess
+  calories are — and the plain totals for fat and carbs, which have no target.
 - **To go** — projected weight now, minus target weight.
 
 Because it is a model and not a measurement, drift is expected. The 7700 kcal per kg
@@ -186,7 +187,7 @@ already uses.
 
 ## Variants
 
-A favourite can hold up to 100 variants, each with its own name, kcal and protein: *Coffee* with
+A favourite can hold up to 100 variants, each with its own name, kcal and macros: *Coffee* with
 black, with milk, milk and sugar. **+ Add variant** in the favourite editor makes them; on a
 favourite that already exists, its current numbers become the first variant. Tapping the favourite
 in the Add-meal sheet then shows the variants, with the one used most already chosen, and logs

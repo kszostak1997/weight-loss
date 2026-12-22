@@ -15,7 +15,7 @@
 const Cloud = (() => {
   const KEY = 'ledger-cloud', OLD_KEYS = ['ledger-v2', 'ledger-v1'], OLD_STATUS = 'ledger-old-data';
   const SHELL = 'ledger-shell-2', SHELL_FILES = ['./', './sync.js', './manifest.webmanifest', './icon-192.png', './icon-512.png'];
-  const MAX_OPS = 200, MAX_CHARS = 200000;
+  const MAX_OPS = 200, MAX_CHARS = 200000, MACROS = ['protein', 'fat', 'carbs'];
 
   /* ---------- the app's object <-> records ---------- */
   const empty = () => ({ profile:null, favs:[], entries:{}, seen:{}, weighIns:{}, activity:{}, customEx:{}, exFavs:[], settings:{ stepGoal:8000 } });
@@ -253,7 +253,7 @@ const Cloud = (() => {
       if(!x || typeof x !== 'object' || !String(x.name || '').trim()){ skipped.push(where); return null; }
       const c = Object.assign({}, x, { name:String(x.name).slice(0, 500), kcal:Math.max(0, number(x.kcal)) });
       if(!ID.test(String(c.id))) c.id = 'x' + hash(where + i + canon(x)); else c.id = String(c.id);
-      if('protein' in c) c.protein = Math.max(0, number(c.protein));
+      MACROS.forEach(f => { if(f in c) c[f] = Math.max(0, number(c[f])); });
       if('t' in c && !/^\d{1,2}:\d{2}$/.test(c.t)) delete c.t;
       if('at' in c && !Number.isFinite(c.at)) delete c.at;
       return c;
@@ -313,8 +313,9 @@ const Cloud = (() => {
     const st = load(), cloud = implode(st.recs);
 
     /* the same favourite can have another id on another device */
-    const alike = f => canon([f.name.trim().toLowerCase(), f.kcal, f.protein || 0, f.note || '', [...(f.categories || [])].sort(), !!f.byCount, f.byCount ? f.unit : '',
-      (f.variants || []).map(v => [v.name.trim().toLowerCase(), v.kcal, v.protein || 0])]);
+    const numbers = x => [x.kcal, ...MACROS.map(k => x[k] || 0)];
+    const alike = f => canon([f.name.trim().toLowerCase(), numbers(f), f.note || '', [...(f.categories || [])].sort(), !!f.byCount, f.byCount ? f.unit : '',
+      (f.variants || []).map(v => [v.name.trim().toLowerCase(), numbers(v)])]);
     const uses = [];
     ['favs', 'exFavs'].forEach(field => {
       const have = new Map(cloud[field].map(f => [alike(f), f]));
@@ -386,8 +387,9 @@ const Cloud = (() => {
   function describe(k, text){
     if(text == null) return 'nothing';
     const v = JSON.parse(text), f = k.split('/')[1];
-    if(v && v.variants) return v.name + (v.note ? ' (' + v.note + ')' : '') + ': ' + v.variants.map(x => x.name + ' ' + x.kcal + ' kcal' + (x.protein ? ' and ' + x.protein + ' g protein' : '')).join(', ');
-    if(v && typeof v === 'object') return v.name + ', ' + v.kcal + ' kcal' + (v.byCount ? ' per ' + (v.unit || 'rep') : '') + (v.protein ? ', ' + v.protein + ' g protein' : '') + (v.note ? ', ' + v.note : '');
+    const macros = x => MACROS.filter(m => x[m]).map(m => ', ' + x[m] + ' g ' + m).join('');
+    if(v && v.variants) return v.name + (v.note ? ' (' + v.note + ')' : '') + ': ' + v.variants.map(x => x.name + ' ' + x.kcal + ' kcal' + macros(x)).join('; ');
+    if(v && typeof v === 'object') return v.name + ', ' + v.kcal + ' kcal' + (v.byCount ? ' per ' + (v.unit || 'rep') : '') + macros(v) + (v.note ? ', ' + v.note : '');
     if(k.startsWith('weighIn/') || (k.startsWith('profile/') && (f === 'w' || f === 'tw'))) return v + ' kg';
     if(k === 'profile/pace') return v + ' kg a week';
     if(k === 'profile/h') return v + ' cm';

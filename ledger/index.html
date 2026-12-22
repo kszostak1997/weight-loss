@@ -162,12 +162,17 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .seg.vars{display:grid;grid-template-columns:1fr 1fr;max-height:38vh;overflow-y:auto;margin-bottom:14px}
 .seg.vars button{text-align:left;padding:11px 13px;overflow-wrap:anywhere}
 .seg.vars button .sm2{display:block;font-size:12px;font-weight:400;opacity:.7;margin-top:2px}
-.varrow{display:grid;grid-template-columns:1fr 72px 72px 30px;gap:8px;align-items:center;margin-bottom:8px}
+.varrow{display:grid;grid-template-columns:1fr 30px;gap:6px 10px;align-items:center;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line)}
 .varrow input{width:100%;min-width:0;padding:12px 10px;font-size:16px;font-weight:500;background:var(--card);border:1px solid var(--line);border-radius:12px}
 .varrow input:focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 3px var(--neutral)}
 .varrow .del{width:30px;height:30px;border-radius:999px;background:var(--track);color:var(--ink-3);display:flex;align-items:center;justify-content:center}
 .varrow .del svg{width:12px;height:12px;display:block}
-.varrow.head{margin-bottom:7px}
+.minis{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px}
+.minis label{margin:0;padding:7px 10px 5px;background:var(--card);border:1px solid var(--line);border-radius:12px;font-size:11px;color:var(--ink-3)}
+.minis label:focus-within{border-color:var(--ink);box-shadow:0 0 0 3px var(--neutral)}
+.minis input{display:block;width:100%;min-width:0;padding:1px 0;border:0;border-radius:0;background:none;font-size:16px;font-weight:500;color:var(--ink);-moz-appearance:textfield}
+.minis input:focus{outline:0;box-shadow:none}
+.minis input::-webkit-inner-spin-button{display:none}
 .check{display:flex;align-items:center;gap:11px;padding:10px 0;font-size:15px;font-weight:400}
 .check input{width:20px;height:20px;accent-color:var(--ink)}
 .tabs{display:flex;gap:4px;background:var(--track);padding:4px;border-radius:12px;margin-bottom:16px}
@@ -336,9 +341,11 @@ button{background:none;border:0;padding:0;cursor:pointer}
     <button class="btn ghost sm" id="b-logweight-today" style="margin-top:10px">Log today's weight</button>
 
     <div class="card">
-      <h3>Protein</h3>
-      <div class="kv"><span class="k">Today</span><span class="v" id="t-protein">0<em>g of 0 g</em></span></div>
+      <h3>Macros</h3>
+      <div class="kv" style="border-bottom:0"><span class="k">Protein</span><span class="v" id="t-protein">0<em>g of 0 g</em></span></div>
       <div class="track"><div class="done" id="t-proteinbar"></div></div>
+      <div class="kv" style="padding-top:14px"><span class="k">Fat</span><span class="v" id="t-fat">0<em>g</em></span></div>
+      <div class="kv"><span class="k">Carbs</span><span class="v" id="t-carbs">0<em>g</em></span></div>
     </div>
 
     <div class="card">
@@ -612,7 +619,11 @@ button{background:none;border:0;padding:0;cursor:pointer}
       <div class="field"><label class="lbl">What did you eat</label><input id="n-name" placeholder="Chicken and rice" autocomplete="off"></div>
       <div class="row2">
         <div class="field"><label class="lbl">Kcal</label><input id="n-kcal" type="number" inputmode="numeric"></div>
-        <div class="field"><label class="lbl">Protein g</label><input id="n-protein" type="number" inputmode="numeric" placeholder="optional"></div>
+        <div class="field"><label class="lbl">Protein g</label><input id="n-protein" type="number" inputmode="decimal" step="0.1" placeholder="optional"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label class="lbl">Fat g</label><input id="n-fat" type="number" inputmode="decimal" step="0.1" placeholder="optional"></div>
+        <div class="field"><label class="lbl">Carbs g</label><input id="n-carbs" type="number" inputmode="decimal" step="0.1" placeholder="optional"></div>
       </div>
       <div class="field"><label class="lbl">Portion ×</label><input id="n-mult" type="number" inputmode="decimal" step="0.25" value="1"></div>
       <div class="field"><label class="lbl">Category</label>
@@ -638,6 +649,7 @@ button{background:none;border:0;padding:0;cursor:pointer}
     <div class="seg" id="pt-quick"></div>
     <div class="field" style="margin-top:14px"><label class="lbl">Or type a multiplier</label><input id="pt-mult" type="number" inputmode="decimal" step="0.25" value="1"></div>
     <div class="kv"><span class="k">That is</span><span class="v" id="pt-total">0<em>kcal</em></span></div>
+    <div class="note" id="pt-macros" style="margin-top:0;text-align:right"></div>
     <div style="height:14px"></div>
     <button class="btn" id="pt-add">Add to today</button>
     <div style="height:8px"></div>
@@ -651,12 +663,18 @@ button{background:none;border:0;padding:0;cursor:pointer}
     <div class="grab"></div>
     <h2 id="fv-ttl">New favourite</h2>
     <div class="field"><label class="lbl">Name</label><input id="fv-name" autocomplete="off"></div>
-    <div class="row2" id="fv-base">
-      <div class="field"><label class="lbl">Kcal per portion</label><input id="fv-kcal" type="number" inputmode="numeric"></div>
-      <div class="field"><label class="lbl">Protein g</label><input id="fv-protein" type="number" inputmode="numeric" placeholder="optional"></div>
+    <div id="fv-base">
+      <div class="row2">
+        <div class="field"><label class="lbl">Kcal per portion</label><input id="fv-kcal" type="number" inputmode="numeric"></div>
+        <div class="field"><label class="lbl">Protein g</label><input id="fv-protein" type="number" inputmode="decimal" step="0.1" placeholder="optional"></div>
+      </div>
+      <div class="row2">
+        <div class="field"><label class="lbl">Fat g</label><input id="fv-fat" type="number" inputmode="decimal" step="0.1" placeholder="optional"></div>
+        <div class="field"><label class="lbl">Carbs g</label><input id="fv-carbs" type="number" inputmode="decimal" step="0.1" placeholder="optional"></div>
+      </div>
     </div>
     <div class="field">
-      <div class="varrow head" id="fv-varhead"><span class="lbl">Variant</span><span class="lbl">Kcal</span><span class="lbl">Protein</span></div>
+      <div class="lbl" id="fv-varhead" style="margin-bottom:7px">Variants</div>
       <div id="fv-vars"></div>
       <button class="btn ghost sm" id="fv-addvar">+ Add variant</button>
       <div class="note" id="fv-varnote">For one thing in several versions, like coffee: black, with milk, with sugar.</div>
@@ -904,7 +922,14 @@ function tdeeFor(w){
   return Math.round(bmr * BASE_ACTIVITY);
 }
 function dayKcal(d){ return (db.entries[d]||[]).reduce((a,m) => a + m.kcal, 0); }
-function dayProtein(d){ return (db.entries[d]||[]).reduce((a,m) => a + (m.protein||0), 0); }
+/* protein, fat and carbs in grams, with one decimal */
+const MACROS = ['protein', 'fat', 'carbs'];
+const grams = v => Math.max(0, Math.round((parseFloat(v) || 0) * 10 + 1e-6) / 10);
+const macrosOf = (x, times) => Object.fromEntries(MACROS.map(k => [k, grams((x[k] || 0) * (times == null ? 1 : times))]));
+const showGrams = n => n < 10 ? String(grams(n)) : fmt(n);
+/* "P 6 · F 4.5 · C 36 g", only what is known */
+const macroText = x => { const parts = MACROS.filter(k => x[k] > 0).map(k => k[0].toUpperCase() + ' ' + showGrams(x[k])); return parts.length ? parts.join(' · ') + ' g' : ''; };
+function dayMacro(d, k){ return (db.entries[d]||[]).reduce((a,m) => a + (m[k]||0), 0); }
 function loggedDates(){ return Object.keys(db.entries).filter(d => (db.entries[d]||[]).length).sort(); }
 
 /* calories earned back from whatever was checked off in the Activity tab
@@ -1100,12 +1125,13 @@ function renderToday(animate){
 }
 
 function drawProtein(c, d){
-  const target = proteinTarget(c), got = dayProtein(d);
+  const target = proteinTarget(c), got = dayMacro(d, 'protein');
   const pct = target ? Math.min(got / target, 1) : 0;
   const bar = $('t-proteinbar');
   bar.style.width = (pct * 100) + '%';
   bar.style.background = target && got >= target ? 'var(--good)' : 'var(--ink)';
   $('t-protein').innerHTML = fmt(got) + '<em>g of ' + fmt(target) + ' g</em>';
+  setV('t-fat', fmt(dayMacro(d, 'fat')), 'g'); setV('t-carbs', fmt(dayMacro(d, 'carbs')), 'g');
 }
 
 function setVerdict(st, text){
@@ -1132,7 +1158,7 @@ function mealRows(list, c, st, d, del){
     const over = cum > maint;
     return '<div class="meal">' +
       '<span class="dot" style="background:' + (over ? c1('over') : c1(under)) + '"></span>' +
-      '<div class="mname">' + esc(m.name) + '<div class="mtime">' + esc(m.t || '') + (m.protein ? ' · ' + fmt(m.protein) + 'g protein' : '') + '</div></div>' +
+      '<div class="mname">' + esc(m.name) + '<div class="mtime">' + [esc(m.t || ''), macroText(m)].filter(Boolean).join(' · ') + '</div></div>' +
       '<div class="mkcal">' + fmt(m.kcal) + '</div>' +
       (del ? '<button class="del" data-del="' + m.id + '" data-date="' + d + '" aria-label="Remove">' + ICON_X + '</button>' : '') +
       '</div>';
@@ -1574,8 +1600,8 @@ function setMultiSeg(id, vals){ [...$(id).children].forEach(b => b.classList.tog
 function getMultiSeg(id){ return [...$(id).querySelectorAll('button.on')].map(b => b.dataset.v); }
 
 /* ---------- variants: one favourite in several versions (coffee: black, with milk) ----------
-   Each has its own name, kcal and protein. The favourite's own kcal and protein are then
-   those of its first variant and not shown. */
+   Each has its own name, kcal and macros. The favourite's own numbers are then those of
+   its first variant and not shown. */
 /* the most used one first, otherwise in the order they were written */
 const variantsOf = f => [...(f.variants || [])].sort((a,b) => (b.uses||0) - (a.uses||0));
 /* every word has to be somewhere in the name and variant together, so "coffee milk" works */
@@ -1595,7 +1621,7 @@ function renderFavList(box, editable, filter, cat){
   box.innerHTML = list.map(f => {
     const vs = variantsOf(f), kcals = vs.length ? vs.map(v => v.kcal) : [f.kcal], low = Math.min(...kcals), high = Math.max(...kcals);
     const meta = (vs.length ? [plural(vs.length, 'variant'), vs.map(v => v.name).join(', ')]
-                            : [f.note, f.protein ? fmt(f.protein) + 'g protein' : null]).filter(Boolean).join(' · ');
+                            : [f.note, macroText(f)]).filter(Boolean).join(' · ');
     return '<button class="fav" data-fav="' + f.id + '">' +
       '<div class="fname">' + esc(f.name) + (meta ? '<div class="fmeta">' + esc(meta) + '</div>' : '') + '</div>' +
       '<div class="fkcal">' + fmt(low) + (high > low ? '–' + fmt(high) : '') + '</div>' +
@@ -1622,12 +1648,12 @@ function renderExFavList(box, editable, filter){
 /* ================== ACTIONS ================== */
 function save(){ _sim = null; Cloud.commit(db); }
 
-function addMeal(name, kcal, date, protein){
+function addMeal(name, kcal, date, macros){
   const d = date || today();
   if(!db.entries[d]) db.entries[d] = [];
   const now = new Date();
-  db.entries[d].push({ id:uid(), name, kcal:Math.round(kcal), protein:Math.round(protein||0), at:Date.now(),
-    t:String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0') });
+  db.entries[d].push(Object.assign({ id:uid(), name, kcal:Math.round(kcal), at:Date.now(),
+    t:String(now.getHours()).padStart(2,'0') + ':' + String(now.getMinutes()).padStart(2,'0') }, macros));
   save(); buzz(14);
   const c = calc();
   if(c){
@@ -1658,7 +1684,7 @@ function openPortion(fav, variantId){
   ptVariant = vs.find(v => v.id === variantId) || vs[0] || null;
   $('pt-vars').style.display = vs.length ? '' : 'none';
   $('pt-vars').innerHTML = vs.map(v => '<button data-v="' + v.id + '">' + esc(v.name) +
-    '<span class="sm2">' + fmt(v.kcal) + ' kcal' + (v.protein ? ' · ' + fmt(v.protein) + 'g protein' : '') + '</span></button>').join('');
+    '<span class="sm2">' + [fmt(v.kcal) + ' kcal', macroText(v)].filter(Boolean).join(' · ') + '</span></button>').join('');
   segSet('pt-vars', ptVariant && ptVariant.id);
   $('pt-name').textContent = fav.name + (vs.length ? '' : ' · ' + fmt(fav.kcal) + ' kcal') + (fav.note ? (vs.length ? ' · ' : ' / ') + fav.note : '');
   const q = $('pt-quick'); q.innerHTML = '';
@@ -1674,6 +1700,7 @@ function openPortion(fav, variantId){
 function ptTotal(){
   const m = parseFloat($('pt-mult').value) || 0;
   setV('pt-total', fmt((ptVariant || pending).kcal * m), 'kcal');
+  $('pt-macros').textContent = macroText(macrosOf(ptVariant || pending, m));
 }
 $('pt-vars').onclick = e => {
   const b = e.target.closest('button'); if(!b) return;
@@ -1829,7 +1856,7 @@ function openAdd(date){
   activeDate = date || today();
   addFavCat = ''; segSet('addfav-cats', '');
   $('fav-search').value = ''; renderFavList($('add-favs'), false, '', addFavCat);
-  $('n-name').value = ''; $('n-kcal').value = ''; $('n-protein').value = ''; $('n-mult').value = 1;
+  $('n-name').value = ''; fillFields('n', null); $('n-mult').value = 1;
   setMultiSeg('n-cat', []);
   const same = activeDate === today();
   $('add-ttl').textContent = same ? '' : 'Adding to ' + parseISO(activeDate).getDate() + ' ' + MON[parseISO(activeDate).getMonth()].slice(0,3);
@@ -1840,14 +1867,17 @@ $('b-add').onclick = () => openAdd(today());
 $('b-addday').onclick = () => openAdd(calSel);
 $('fav-search').oninput = e => renderFavList($('add-favs'), false, e.target.value, addFavCat);
 
+/* the kcal, protein, fat and carbs inputs of a form; "n-" new entry, "fv-" favourite */
+function fillFields(form, x){ ['kcal', ...MACROS].forEach(k => { $(form + '-' + k).value = x && (x[k] || (k === 'kcal' && x[k] === 0)) ? x[k] : ''; }); }
+const readFields = form => Object.assign({ kcal:parseFloat($(form + '-kcal').value) }, Object.fromEntries(MACROS.map(k => [k, grams($(form + '-' + k).value)])));
+
 $('n-save').onclick = () => {
-  const name = $('n-name').value.trim(), kcal = parseFloat($('n-kcal').value), mult = parseFloat($('n-mult').value) || 1;
-  const protein = parseFloat($('n-protein').value) || 0;
+  const name = $('n-name').value.trim(), x = readFields('n'), kcal = x.kcal, mult = parseFloat($('n-mult').value) || 1;
   let categories = getMultiSeg('n-cat'); if(!categories.length) categories = ['main'];
   if(!name || !(kcal > 0)) return toast('Needs a name and a kcal number');
   if($('n-fav').checked && !db.favs.some(f => f.name.toLowerCase() === name.toLowerCase()))
-    db.favs.push({ id:uid(), name, kcal:Math.round(kcal), protein:Math.round(protein), note:'', categories, uses:1 });
-  closeSheets(); addMeal(name, kcal * mult, activeDate, protein * mult);
+    db.favs.push(Object.assign({ id:uid(), name, note:'', categories, uses:1 }, x, { kcal:Math.round(kcal) }));
+  closeSheets(); addMeal(name, kcal * mult, activeDate, macrosOf(x, mult));
 };
 $('pt-mult').oninput = () => { segSet('pt-quick','__'); ptTotal(); };
 $('pt-add').onclick = () => {
@@ -1855,7 +1885,7 @@ $('pt-add').onclick = () => {
   const eaten = ptVariant || pending;
   pending.uses = (pending.uses||0) + 1;
   if(ptVariant) ptVariant.uses = (ptVariant.uses||0) + 1;
-  closeSheets(); addMeal(pending.name + (ptVariant ? ', ' + ptVariant.name : '') + (m !== 1 ? ' ×' + m : ''), eaten.kcal * m, activeDate, (eaten.protein||0) * m);
+  closeSheets(); addMeal(pending.name + (ptVariant ? ', ' + ptVariant.name : '') + (m !== 1 ? ' ×' + m : ''), eaten.kcal * m, activeDate, macrosOf(eaten, m));
 };
 $('pt-newvar').onclick = () => { openFavEditor(pending, true); addVariant(); };
 
@@ -1864,15 +1894,16 @@ function variantRow(v){
   const row = document.createElement('div');
   row.className = 'varrow'; row.dataset.id = v.id || '';
   row.innerHTML = '<input class="vn" placeholder="With milk" maxlength="100" autocomplete="off" aria-label="Variant name">' +
-    '<input class="vk" type="number" inputmode="numeric" aria-label="Kcal"><input class="vp" type="number" inputmode="numeric" aria-label="Protein in grams">' +
-    '<button class="del" aria-label="Remove variant">' + ICON_X + '</button>';
+    '<button class="del" aria-label="Remove variant">' + ICON_X + '</button><div class="minis">' +
+    [['kcal', 'Kcal'], ['protein', 'Protein'], ['fat', 'Fat'], ['carbs', 'Carbs']].map(([k, label]) =>
+      '<label>' + label + '<input data-f="' + k + '" type="number" inputmode="decimal" step="0.1"></label>').join('') + '</div>';
   row.querySelector('.vn').value = v.name || '';
-  row.querySelector('.vk').value = v.kcal == null ? '' : v.kcal;
-  row.querySelector('.vp').value = v.protein || '';
+  row.querySelectorAll('[data-f]').forEach(i => { const n = v[i.dataset.f]; i.value = n || (i.dataset.f === 'kcal' && n === 0) ? n : ''; });
   $('fv-vars').appendChild(row);
   return row;
 }
-/* with variants, the kcal and protein of the favourite itself are not needed */
+const rowValues = row => Object.fromEntries([...row.querySelectorAll('[data-f]')].map(i => [i.dataset.f, i.value === '' ? null : +i.value]));
+/* with variants, the numbers of the favourite itself are not needed */
 function syncVariantRows(){
   const any = $('fv-vars').children.length > 0;
   $('fv-base').style.display = any ? 'none' : '';
@@ -1884,25 +1915,25 @@ function addVariant(){
   let row;
   /* the first time, the values that are there already become the first variant */
   if(!$('fv-vars').children.length && $('fv-kcal').value !== ''){
-    row = variantRow({ kcal:$('fv-kcal').value, protein:$('fv-protein').value }); variantRow({});
+    row = variantRow(readFields('fv')); variantRow({});
   } else row = variantRow({});
   syncVariantRows(); row.querySelector('.vn').focus();
 }
 $('fv-addvar').onclick = addVariant;
 $('fv-vars').onclick = e => {
   const row = e.target.closest('.del') && e.target.closest('.varrow'); if(!row) return;
-  if($('fv-vars').children.length === 1){ $('fv-kcal').value = row.querySelector('.vk').value; $('fv-protein').value = row.querySelector('.vp').value; }
+  if($('fv-vars').children.length === 1) fillFields('fv', rowValues(row));
   row.remove(); syncVariantRows();
 };
 /* the variants as typed, without empty rows; null when one is incomplete */
 function readVariants(){
   const out = [], before = (editingFav && editingFav.variants) || [];
   for(const row of $('fv-vars').children){
-    const [name, k, p] = ['.vn', '.vk', '.vp'].map(c => row.querySelector(c).value.trim()), kcal = parseFloat(k);
-    if(!name && !k && !p) continue;
-    if(!name || !(kcal >= 0)) return null;
+    const name = row.querySelector('.vn').value.trim(), x = rowValues(row);
+    if(!name && Object.values(x).every(n => n === null)) continue;
+    if(!name || x.kcal === null || !(x.kcal >= 0)) return null;
     const old = before.find(v => v.id === row.dataset.id);
-    out.push({ id:old ? old.id : uid(), name, kcal:Math.round(kcal), protein:Math.max(0, Math.round(parseFloat(p) || 0)), uses:old ? old.uses || 0 : 0 });
+    out.push(Object.assign({ id:old ? old.id : uid(), name, kcal:Math.round(x.kcal), uses:old ? old.uses || 0 : 0 }, macrosOf(x)));
   }
   return out;
 }
@@ -1912,24 +1943,23 @@ function openFavEditor(f, thenAdd){
   editingFav = f || null; favThenAdd = !!thenAdd;
   $('fv-vars').innerHTML = ''; ((f && f.variants) || []).forEach(variantRow); syncVariantRows();
   $('fv-ttl').textContent = f ? 'Edit favourite' : 'New favourite';
-  $('fv-name').value = f ? f.name : ''; $('fv-kcal').value = f ? f.kcal : ''; $('fv-protein').value = f && f.protein ? f.protein : ''; $('fv-note').value = f ? (f.note||'') : '';
+  $('fv-name').value = f ? f.name : ''; fillFields('fv', f); $('fv-note').value = f ? (f.note||'') : '';
   setMultiSeg('fv-cat', (f && f.categories) || []);
   $('fv-del').style.display = f ? '' : 'none';
   openSheet('sheet-fav');
 }
 $('b-newfav').onclick = () => openFavEditor(null);
 $('fv-save').onclick = () => {
-  const name = $('fv-name').value.trim(), kcal = parseFloat($('fv-kcal').value), note = $('fv-note').value.trim();
-  const protein = Math.round(parseFloat($('fv-protein').value) || 0);
+  const name = $('fv-name').value.trim(), x = readFields('fv'), note = $('fv-note').value.trim();
   let categories = getMultiSeg('fv-cat'); if(!categories.length) categories = ['main'];
   const variants = readVariants();
   if(!variants) return toast('Each variant needs a name and a kcal number');
-  if(!name || (!variants.length && !(kcal > 0))) return toast('Needs a name and a kcal number');
+  if(!name || (!variants.length && !(x.kcal > 0))) return toast('Needs a name and a kcal number');
   const before = ((editingFav && editingFav.variants) || []).map(v => v.id);
   const f = editingFav || { id:uid(), uses:0 };
-  Object.assign(f, { name, kcal:Math.round(kcal), protein, note, categories });
-  if(variants.length) Object.assign(f, { variants, kcal:variants[0].kcal, protein:variants[0].protein });
-  else delete f.variants;
+  const own = variants[0] || x;
+  Object.assign(f, { name, note, categories, kcal:Math.round(own.kcal) }, macrosOf(own));
+  if(variants.length) f.variants = variants; else delete f.variants;
   if(!editingFav) db.favs.push(f);
   save(); renderMe(); toast('Favourite saved');
   if(!favThenAdd) return closeSheets();

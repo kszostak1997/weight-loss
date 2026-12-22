@@ -116,7 +116,7 @@ try {
   const withV = (id, variants) => [`fav/${id}`, JSON.stringify({ id, name: 'Coffee', kcal: 1, variants }), 0, 1], one = { id: 'v', name: 'black', kcal: 2, protein: 0 };
   r = (await a.sync({ ops: [withV('many', Array.from({ length: 100 }, (_, i) => ({ id: 'v' + i, name: 'Taste number ' + i + ' ' + 'x'.repeat(60), kcal: i, protein: 1 })))] })).json;
   t.eq([r.rejected.length, JSON.parse(r.mine[0][1]).variants.length], [0, 100], 'a favourite can have 100 variants');
-  for (const [i, v] of [Array(101).fill(one), 'x', [null], [{ ...one, id: '<b>' }], [{ ...one, name: undefined }], [{ ...one, kcal: -1 }], [{ ...one, protein: 'x' }]].entries())
+  for (const [i, v] of [Array(101).fill(one), 'x', [null], [{ ...one, id: '<b>' }], [{ ...one, name: undefined }], [{ ...one, kcal: -1 }], [{ ...one, protein: 'x' }], [{ ...one, fat: -1 }], [{ ...one, carbs: '5' }]].entries())
     { r = (await a.sync({ ops: [withV('bad' + i, v)] })).json; t.eq(r.rejected.length, 1, `refused variants: ${JSON.stringify(v).slice(0, 50)}`); }
   t.eq((await a.sync({ ops: 'x' })).status, 400, 'nonsense gets 400');
   t.eq((await a.req('POST', '/api/sync', '{oops')).status, 400, 'broken JSON gets 400');

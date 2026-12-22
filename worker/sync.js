@@ -30,10 +30,11 @@ const item = fields => (v, key) =>
   v.id === key.slice(key.lastIndexOf('/') + 1) &&
   text(500)(v.name) && kcal(v.kcal) && Object.entries(fields).every(([f, check]) => check(v[f]));
 
-/* a favourite in several versions, each with its own kcal and protein */
+const macros = { protein: optional(num(0, 1e5)), fat: optional(num(0, 1e5)), carbs: optional(num(0, 1e5)) };
+/* a favourite in several versions, each with its own kcal and macros */
 const variants = v => Array.isArray(v) && v.length <= 100 && v.every(x =>
   x !== null && typeof x === 'object' && typeof x.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(x.id) &&
-  text(100)(x.name) && kcal(x.kcal) && optional(num(0, 1e5))(x.protein));
+  text(100)(x.name) && kcal(x.kcal) && Object.entries(macros).every(([f, check]) => check(x[f])));
 
 const KINDS = [
   [`profile/[A-Za-z]{1,24}`,   v => num(-1e6, 1e6)(v) || text(40)(v)],
@@ -41,9 +42,9 @@ const KINDS = [
   [`weighIn/${DATE}`,          num(1, 1000)],
   [`steps/${DATE}`,            num(1, 1e6)],
   [`ex/${DATE}/${ID}`,         v => v === 1],
-  [`entry/${DATE}/${ID}`,      item({ protein: optional(num(0, 1e5)), t: time, at: optional(num(0, 1e14)) })],
+  [`entry/${DATE}/${ID}`,      item({ ...macros, t: time, at: optional(num(0, 1e14)) })],
   [`customEx/${DATE}/${ID}`,   item({ at: optional(num(0, 1e14)) })],
-  [`fav/${ID}`,                item({ protein: optional(num(0, 1e5)), note: optional(text(1000)),
+  [`fav/${ID}`,                item({ ...macros, note: optional(text(1000)),
                                       categories: optional(v => Array.isArray(v) && v.length <= 20 && v.every(text(40))),
                                       variants: optional(variants) })],
   [`exFav/${ID}`,              item({ unit: optional(text(100)) })],
