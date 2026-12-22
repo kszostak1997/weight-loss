@@ -163,6 +163,12 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .seg.vars{display:grid;grid-template-columns:1fr 1fr;max-height:38vh;overflow-y:auto;margin-bottom:14px}
 .seg.vars button{text-align:left;padding:11px 13px;overflow-wrap:anywhere}
 .seg.vars button .sm2{display:block;font-size:12px;font-weight:400;opacity:.7;margin-top:2px}
+.camera{position:relative;border-radius:16px;overflow:hidden;background:#000;aspect-ratio:4/3}
+.camera video{display:block;width:100%;height:100%;object-fit:cover}
+.camera i{position:absolute;left:12%;right:12%;top:32%;bottom:32%;border:2px solid #fff;border-radius:12px;box-shadow:0 0 0 999px rgba(0,0,0,.35)}
+.withbtn{display:grid;grid-template-columns:1fr auto;gap:8px}
+.withbtn .btn{width:auto;padding:0 16px}
+.meal .mopen{display:flex;align-items:center;gap:11px;flex:1;min-width:0;text-align:left}
 .varrow{display:grid;grid-template-columns:1fr 30px;gap:6px 10px;align-items:center;padding-bottom:14px;margin-bottom:14px;border-bottom:1px solid var(--line)}
 .varrow input{width:100%;min-width:0;padding:12px 10px;font-size:16px;font-weight:500;background:var(--card);border:1px solid var(--line);border-radius:12px}
 .varrow input:focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 3px var(--neutral)}
@@ -606,7 +612,7 @@ button{background:none;border:0;padding:0;cursor:pointer}
     <h2 id="add-ttl" style="display:none;color:var(--warn)"></h2>
     <div class="tabs"><button class="on" data-tab="fav">Favourites</button><button data-tab="new">New entry</button></div>
     <div id="tab-fav" data-tabpanel="fav">
-      <div class="field"><input id="fav-search" placeholder="Search" autocomplete="off"></div>
+      <div class="field withbtn"><input id="fav-search" placeholder="Search" autocomplete="off"><button class="btn sm" id="fav-scan" style="display:none">Scan</button></div>
       <div class="catchips" id="addfav-cats">
         <button class="on" data-v="">All</button>
         <button data-v="breakfast">Breakfast</button>
@@ -697,15 +703,36 @@ button{background:none;border:0;padding:0;cursor:pointer}
   </div>
 </div>
 
+<div class="sheet" id="sheet-meal">
+  <div class="veil" data-close></div>
+  <div class="panel">
+    <div class="grab"></div>
+    <h2>Edit entry</h2>
+    <div class="field"><label class="lbl">Name</label><input id="em-name" maxlength="500" autocomplete="off"></div>
+    <div class="field"><label class="lbl">Change the portion</label><div class="seg" id="em-quick"></div></div>
+    <div class="row2">
+      <div class="field"><label class="lbl">Kcal</label><input id="em-kcal" type="number" inputmode="numeric"></div>
+      <div class="field"><label class="lbl">Protein g</label><input id="em-protein" type="number" inputmode="decimal" step="0.1"></div>
+    </div>
+    <div class="row2">
+      <div class="field"><label class="lbl">Fat g</label><input id="em-fat" type="number" inputmode="decimal" step="0.1"></div>
+      <div class="field"><label class="lbl">Carbs g</label><input id="em-carbs" type="number" inputmode="decimal" step="0.1"></div>
+    </div>
+    <button class="btn" id="em-save">Save</button>
+    <div class="note">This changes only this entry, not the favourite.</div>
+  </div>
+</div>
+
 <div class="sheet" id="sheet-find">
   <div class="veil" data-close></div>
   <div class="panel">
     <div class="grab"></div>
     <div id="pf-list">
       <h2>Find a shop product</h2>
-      <form class="field" id="pf-form" style="display:grid;grid-template-columns:1fr auto;gap:8px">
+      <button class="btn" id="pf-scan" style="display:none;margin-bottom:12px">Scan a barcode</button>
+      <form class="field withbtn" id="pf-form">
         <input id="pf-q" type="search" enterkeyhint="search" placeholder="Lubella riso, or a barcode" autocomplete="off" aria-label="Product name or barcode">
-        <button class="btn sm" id="pf-go" style="width:auto;padding:0 18px">Search</button>
+        <button class="btn sm" id="pf-go">Search</button>
       </form>
       <div class="catchips" id="pf-shops">
         <button class="on" data-v="">All shops</button>
@@ -714,6 +741,26 @@ button{background:none;border:0;padding:0;cursor:pointer}
         <button data-v="kaufland">Kaufland</button>
       </div>
       <div class="favlist" id="pf-results"></div>
+      <button class="btn ghost sm" id="pf-tolabel" style="margin-top:12px">Not there? Type the label</button>
+    </div>
+    <div id="pf-camera" style="display:none">
+      <h2>Scan a barcode</h2>
+      <div class="camera"><video id="pf-video" playsinline muted></video><i></i></div>
+      <div class="note">Hold the barcode inside the frame, about a hand away.</div>
+      <button class="btn ghost sm" id="pf-camstop" style="margin-top:12px">Type instead</button>
+    </div>
+    <div id="pf-label" style="display:none">
+      <h2>Type the label</h2>
+      <div class="note" id="pf-codenote" style="margin:-8px 0 14px"></div>
+      <div class="field"><label class="lbl">Name</label><input id="pl-name" maxlength="100" autocomplete="off"></div>
+      <div class="field"><div class="lbl" style="margin-bottom:7px">In 100 g or 100 ml</div>
+        <div class="minis">
+          <label>Kcal<input id="pl-kcal" type="number" inputmode="decimal"></label><label>Protein<input id="pl-protein" type="number" inputmode="decimal"></label>
+          <label>Fat<input id="pl-fat" type="number" inputmode="decimal"></label><label>Carbs<input id="pl-carbs" type="number" inputmode="decimal"></label>
+        </div></div>
+      <button class="btn" id="pl-next">Next: your portion</button>
+      <div style="height:8px"></div>
+      <button class="btn ghost sm" id="pl-back">Back to the search</button>
     </div>
     <div id="pf-one" style="display:none">
       <h2 id="pf-name"></h2>
@@ -727,7 +774,7 @@ button{background:none;border:0;padding:0;cursor:pointer}
       <div style="height:8px"></div>
       <button class="btn ghost sm" id="pf-back">Back to the results</button>
     </div>
-    <div class="note">Products come from <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, a free database that everybody can edit. Compare with the label.</div>
+    <div class="note" id="pf-source">Products come from <a href="https://world.openfoodfacts.org" target="_blank" rel="noopener">Open Food Facts</a>, a free database that everybody can edit. Compare with the label.</div>
   </div>
 </div>
 
@@ -1193,10 +1240,10 @@ function mealRows(list, c, st, d, del){
   return list.map(m => {
     cum += m.kcal;
     const over = cum > maint;
-    return '<div class="meal">' +
+    return '<div class="meal"><button class="mopen" data-meal="' + m.id + '" data-date="' + d + '">' +
       '<span class="dot" style="background:' + (over ? c1('over') : c1(under)) + '"></span>' +
       '<div class="mname">' + esc(m.name) + '<div class="mtime">' + [esc(m.t || ''), macroText(m)].filter(Boolean).join(' · ') + '</div></div>' +
-      '<div class="mkcal">' + fmt(m.kcal) + '</div>' +
+      '<div class="mkcal">' + fmt(m.kcal) + '</div></button>' +
       (del ? '<button class="del" data-del="' + m.id + '" data-date="' + d + '" aria-label="Remove">' + ICON_X + '</button>' : '') +
       '</div>';
   }).join('');
@@ -1752,6 +1799,7 @@ let current = 'today', sheetOpen = null;
 function hideSheets(){
   document.querySelectorAll('.sheet.on').forEach(s => s.classList.remove('on'));
   sheetOpen = null;
+  stopCamera();
   if(document.activeElement) document.activeElement.blur();
   Cloud.catchUp();
 }
@@ -1761,6 +1809,7 @@ function swapSheet(id){
   document.querySelectorAll('.sheet.on').forEach(s => s.classList.remove('on'));
   $(id).classList.add('on');
   sheetOpen = id;
+  if(id !== 'sheet-find') stopCamera();
 }
 function openSheet(id, onTop){
   const had = sheetOpen && !onTop;
@@ -1798,8 +1847,14 @@ function show(name, mode){
   }catch(e){}
 }
 
+/* also the sheets below this one, e.g. after adding a scanned favourite */
+let closingAll = false;
+function closeAllSheets(){ closingAll = !!sheetOpen; closeSheets(); }
+
 window.addEventListener('popstate', e => {
   const st = e.state || { screen:'today' };
+  if(st.sheet && closingAll) return history.back();
+  closingAll = false;
   if(st.sheet){
     if(sheetOpen !== st.sheet) swapSheet(st.sheet);
     if(st.screen !== current) show(st.screen, 'pop');
@@ -1821,6 +1876,8 @@ document.addEventListener('click', e => {
     if($('s-cal').classList.contains('on')) renderCal();
     toast('Entry removed'); return;
   }
+  const meal = e.target.closest('[data-meal]');
+  if(meal) return openMeal(meal.dataset.date, meal.dataset.meal);
   const day = e.target.closest('.day[data-d]');
   if(day){ calSel = day.dataset.d; renderCal(); try{ $('c-dayttl').scrollIntoView({behavior:'smooth',block:'center'}); }catch(err){} return; }
 
@@ -1899,7 +1956,9 @@ function openAdd(date){
   activeDate = date || today();
   addFavCat = ''; segSet('addfav-cats', '');
   $('fav-search').value = ''; renderFavList($('add-favs'), false, '', addFavCat);
-  $('n-name').value = ''; newNote = ''; fillFields('n', null); $('n-mult').value = 1;
+  $('n-name').value = ''; newNote = newCode = ''; fillFields('n', null);
+  if(backToFavs){ backToFavs = false; document.querySelector('#sheet-add [data-tab=fav]').click(); }
+  $('n-mult').value = 1;
   setMultiSeg('n-cat', []);
   const same = activeDate === today();
   $('add-ttl').textContent = same ? '' : 'Adding to ' + parseISO(activeDate).getDate() + ' ' + MON[parseISO(activeDate).getMonth()].slice(0,3);
@@ -1914,14 +1973,17 @@ $('fav-search').oninput = e => renderFavList($('add-favs'), false, e.target.valu
 function fillFields(form, x){ ['kcal', ...MACROS].forEach(k => { $(form + '-' + k).value = x && (x[k] || (k === 'kcal' && x[k] === 0)) ? x[k] : ''; }); }
 const readFields = form => Object.assign({ kcal:parseFloat($(form + '-kcal').value) }, Object.fromEntries(MACROS.map(k => [k, grams($(form + '-' + k).value)])));
 
-let newNote = '';      // the portion of a product that was looked up, for its favourite
+let newNote = '', newCode = '';      // portion and barcode of a product that was looked up, for its favourite
 $('n-save').onclick = () => {
   const name = $('n-name').value.trim(), x = readFields('n'), kcal = x.kcal, mult = parseFloat($('n-mult').value) || 1;
   let categories = getMultiSeg('n-cat'); if(!categories.length) categories = ['main'];
   if(!name || !(kcal >= 0)) return toast('Needs a name and a kcal number');
-  if($('n-fav').checked && !db.favs.some(f => f.name.toLowerCase() === name.toLowerCase()))
-    db.favs.push(Object.assign({ id:uid(), name, note:newNote, categories, uses:1 }, x, { kcal:Math.round(kcal) }));
-  closeSheets(); addMeal(name, kcal * mult, activeDate, macrosOf(x, mult));
+  if($('n-fav').checked){
+    const known = db.favs.find(f => f.name.toLowerCase() === name.toLowerCase());
+    if(!known) db.favs.push(Object.assign({ id:uid(), name, note:newNote, categories, uses:1 }, x, { kcal:Math.round(kcal) }, newCode ? { code:newCode } : {}));
+    else if(newCode && !known.code && !known.variants) known.code = newCode;
+  }
+  closeAllSheets(); addMeal(name, kcal * mult, activeDate, macrosOf(x, mult));
 };
 $('pt-mult').oninput = () => { segSet('pt-quick','__'); ptTotal(); };
 $('pt-add').onclick = () => {
@@ -1929,14 +1991,14 @@ $('pt-add').onclick = () => {
   const eaten = ptVariant || pending;
   pending.uses = (pending.uses||0) + 1;
   if(ptVariant) ptVariant.uses = (ptVariant.uses||0) + 1;
-  closeSheets(); addMeal(pending.name + (ptVariant ? ', ' + ptVariant.name : '') + (m !== 1 ? ' ×' + m : ''), eaten.kcal * m, activeDate, macrosOf(eaten, m));
+  closeAllSheets(); addMeal(pending.name + (ptVariant ? ', ' + ptVariant.name : '') + (m !== 1 ? ' ×' + m : ''), eaten.kcal * m, activeDate, macrosOf(eaten, m));
 };
 $('pt-newvar').onclick = () => { openFavEditor(pending, true); addVariant(); };
 
 /* ---- the variant rows in the favourite editor ---- */
 function variantRow(v){
   const row = document.createElement('div');
-  row.className = 'varrow'; row.dataset.id = v.id || '';
+  row.className = 'varrow'; row.dataset.id = v.id || ''; row.dataset.code = v.code || '';
   row.innerHTML = '<input class="vn" placeholder="With milk" maxlength="100" autocomplete="off" aria-label="Variant name">' +
     '<button class="del" aria-label="Remove variant">' + ICON_X + '</button><div class="minis">' +
     [['kcal', 'Kcal'], ['protein', 'Protein'], ['fat', 'Fat'], ['carbs', 'Carbs']].map(([k, label]) =>
@@ -1959,14 +2021,14 @@ function addVariant(){
   let row;
   /* the first time, the values that are there already become the first variant */
   if(!$('fv-vars').children.length && $('fv-kcal').value !== ''){
-    row = variantRow(readFields('fv')); variantRow({});
+    row = variantRow(Object.assign(readFields('fv'), { code:favCode })); favCode = ''; variantRow({});
   } else row = variantRow({});
   syncVariantRows(); row.querySelector('.vn').focus();
 }
 $('fv-addvar').onclick = addVariant;
 $('fv-vars').onclick = e => {
   const row = e.target.closest('.del') && e.target.closest('.varrow'); if(!row) return;
-  if($('fv-vars').children.length === 1) fillFields('fv', rowValues(row));
+  if($('fv-vars').children.length === 1){ fillFields('fv', rowValues(row)); favCode = row.dataset.code; }
   row.remove(); syncVariantRows();
 };
 /* the variants as typed, without empty rows; null when one is incomplete */
@@ -1977,14 +2039,15 @@ function readVariants(){
     if(!name && Object.values(x).every(n => n === null)) continue;
     if(!name || x.kcal === null || !(x.kcal >= 0)) return null;
     const old = before.find(v => v.id === row.dataset.id);
-    out.push(Object.assign({ id:old ? old.id : uid(), name, kcal:Math.round(x.kcal), uses:old ? old.uses || 0 : 0 }, macrosOf(x)));
+    out.push(Object.assign({ id:old ? old.id : uid(), name, kcal:Math.round(x.kcal), uses:old ? old.uses || 0 : 0 }, macrosOf(x), row.dataset.code ? { code:row.dataset.code } : {}));
   }
   return out;
 }
 
 let favThenAdd = false;      // opened from the picker: go back there after saving
+let favCode = '';            // the barcode of the favourite in the editor
 function openFavEditor(f, thenAdd){
-  editingFav = f || null; favThenAdd = !!thenAdd;
+  editingFav = f || null; favThenAdd = !!thenAdd; favCode = (f && f.code) || '';
   $('fv-vars').innerHTML = ''; ((f && f.variants) || []).forEach(variantRow); syncVariantRows();
   $('fv-ttl').textContent = f ? 'Edit favourite' : 'New favourite';
   $('fv-name').value = f ? f.name : ''; fillFields('fv', f); $('fv-note').value = f ? (f.note||'') : '';
@@ -2004,6 +2067,7 @@ $('fv-save').onclick = () => {
   const own = variants[0] || x;
   Object.assign(f, { name, note, categories, kcal:Math.round(own.kcal) }, macrosOf(own));
   if(variants.length) f.variants = variants; else delete f.variants;
+  if(favCode && !variants.length) f.code = favCode; else delete f.code;
   if(!editingFav) db.favs.push(f);
   save(); renderMe(); toast('Favourite saved');
   if(!favThenAdd) return closeSheets();
@@ -2031,7 +2095,7 @@ function toProduct(h){
   const name = String(h.product_name || '').trim();
   const brand = String([].concat(h.brands || '')[0]).replace(/^[a-z]{2}:/, '').trim();      // they write "xx:Lubella"
   if(!name || (n['energy-kcal_100g'] == null && n['energy-kj_100g'] == null) || kcal > 950) return null;
-  return { name:name.slice(0, 100), brand:brand.charAt(0).toUpperCase() + brand.slice(1), size:String(h.quantity || '').trim(), kcal,
+  return { code:/^\d{8,14}$/.test(h.code) ? h.code : '', name:name.slice(0, 100), brand:brand.charAt(0).toUpperCase() + brand.slice(1), size:String(h.quantity || '').trim(), kcal,
     protein:number(n.proteins_100g), fat:number(n.fat_100g), carbs:number(n.carbohydrates_100g),
     pack:number(h.product_quantity), serving:number(h.serving_quantity) };
 }
@@ -2040,11 +2104,12 @@ function toProduct(h){
 const bothCases = (before, w) => [w, w.charAt(0).toUpperCase() + w.slice(1)].map(x => before + x + '"');
 const anyOf = list => '(' + list.join(' OR ') + ')';
 const SHOP_BRANDS = { kaufland:['xx:K-Classic', 'xx:k-classic', 'xx:K-Bio', 'xx:k-bio'] };
+const isCode = s => /^\d{8,14}$/.test(s);
 async function searchProducts(text, shop){
   const words = text.toLowerCase().replace(/[^\p{L}\p{N}%.,-]+/gu, ' ').split(' ').map(w => w.replace(/^[-.,]+|[-.,]+$/g, '')).filter(Boolean);
   const code = words.join('');
   if(!words.length) return [];
-  if(/^\d{8,14}$/.test(code)) return askProducts('code:' + code);
+  if(isCode(code)) return askProducts('code:' + code);
   const quoted = words.map(w => anyOf(['"' + w + '"', ...bothCases('brands:"xx:', w)]));
   const inShop = shop ? [anyOf([...bothCases('stores:"', shop), ...bothCases('brands:"xx:', shop),
     ...(SHOP_BRANDS[shop] || []).map(b => 'brands:"' + b + '"')])] : [];
@@ -2070,23 +2135,45 @@ async function askProducts(q){
   return found;
 }
 
-function openFind(use){
-  useProduct = use;
-  showProductList();
+/* `use` gets what was chosen: name, numbers, portion, barcode. With `logging`, a barcode
+   that belongs to one of the favourites goes straight to that favourite. */
+let findLogging = false, findCode = '';
+function openFind(use, logging, scan){
+  useProduct = use; findLogging = !!logging;
+  showFind('list');
   if(!products.length) $('pf-results').innerHTML = '';
   openSheet('sheet-find', true);
-  if(!products.length) $('pf-q').focus();
+  if(scan) startCamera();
+  else if(!products.length && !canScan) $('pf-q').focus();
 }
-function showProductList(){ $('pf-list').style.display = ''; $('pf-one').style.display = 'none'; }
+function showFind(part){
+  ['list', 'camera', 'label', 'one'].forEach(p => { $('pf-' + p).style.display = p === part ? '' : 'none'; });
+  $('pf-source').style.display = part === 'camera' || part === 'label' ? 'none' : '';
+  if(part !== 'camera') stopCamera();
+}
+/* the favourite, and variant, that was saved with this barcode */
+function favByCode(code){
+  for(const f of db.favs){
+    if(f.code === code) return [f];
+    const v = (f.variants || []).find(x => x.code === code);
+    if(v) return [f, v.id];
+  }
+  return null;
+}
 async function runFind(){
-  const text = $('pf-q').value.trim(), box = $('pf-results');
+  const text = $('pf-q').value.trim(), box = $('pf-results'), digits = text.replace(/\s/g, '');
   if(!text) return $('pf-q').focus();
+  findCode = isCode(digits) ? digits : '';
+  const own = findCode && findLogging && favByCode(findCode);
+  if(own) return openPortion(...own);
   const say = (title, more) => { box.innerHTML = '<div class="empty"><b>' + esc(title) + '</b>' + esc(more || '') + '</div>'; };
   const shop = $('pf-shops').querySelector('.on').dataset.v;
   products = []; $('pf-go').disabled = true; say('Searching…');
   try{ products = await searchProducts(text, shop); }
   catch(e){ return say('Not found', e.message); }
   finally{ $('pf-go').disabled = false; }
+  if(findCode && products.length) return openProduct(products[0]);
+  if(findCode) return say('This barcode is not in the database', 'Type the label once. The app remembers the barcode, so the next scan finds it.');
   if(!products.length) return say('Nothing found', shop ? 'Many products have no shop in the database. Try "All shops".' : 'Try fewer words, or Polish letters: piątnica, not piatnica. You can always type the numbers from the label.');
   $('pf-q').blur();
   box.innerHTML = products.map((p, i) => '<button class="fav" data-product="' + i + '"><div class="fname">' + esc(p.name) +
@@ -2097,15 +2184,18 @@ async function runFind(){
 $('pf-form').onsubmit = e => { e.preventDefault(); runFind(); };
 $('pf-shops').addEventListener('click', e => { if(e.target.closest('button') && $('pf-q').value.trim()) setTimeout(runFind); });   // after the chip has changed
 $('pf-results').onclick = e => {
-  const b = e.target.closest('[data-product]'); if(!b) return;
-  product = products[+b.dataset.product];
+  const b = e.target.closest('[data-product]');
+  if(b) openProduct(products[+b.dataset.product]);
+};
+function openProduct(p){
+  product = p;
   $('pf-name').textContent = product.name + (product.brand ? ' · ' + product.brand : '');
   $('pf-per100').textContent = 'In 100 g: ' + [fmt(product.kcal) + ' kcal', macroText(product)].filter(Boolean).join(' · ');
   const sizes = [[100, '100 g'], [product.serving, 'Serving'], [product.pack, 'Whole pack']].filter(([g], i, all) => g > 0 && all.findIndex(x => x[0] === g) === i);
   $('pf-quick').innerHTML = sizes.map(([g, label]) => '<button data-v="' + g + '">' + (label === '100 g' ? label : label + ' ' + grams(g) + ' g') + '</button>').join('');
   setPortion(product.serving || (product.pack && product.pack <= 250 ? product.pack : 100));
-  $('pf-list').style.display = 'none'; $('pf-one').style.display = '';
-};
+  showFind('one');
+}
 function setPortion(g){ $('pf-grams').value = grams(g); portionTotal(); }
 const portionValues = () => { const part = (parseFloat($('pf-grams').value) || 0) / 100; return Object.assign({ kcal:Math.round(product.kcal * part) }, macrosOf(product, part)); };
 function portionTotal(){
@@ -2115,25 +2205,112 @@ function portionTotal(){
 }
 $('pf-quick').onclick = e => { const b = e.target.closest('button'); if(b) setPortion(+b.dataset.v); };
 $('pf-grams').oninput = portionTotal;
-$('pf-back').onclick = showProductList;
+$('pf-back').onclick = $('pl-back').onclick = $('pf-camstop').onclick = () => showFind('list');
+
+/* ---- a product that is not in the database: the numbers for 100 g, as they are on the label ---- */
+$('pf-tolabel').onclick = () => {
+  const text = $('pf-q').value.trim();
+  $('pl-name').value = findCode ? '' : text; fillFields('pl', null);
+  $('pf-codenote').textContent = findCode ? 'Barcode ' + findCode + ' will be remembered.' : '';
+  showFind('label'); $('pl-name').focus();
+};
+$('pl-next').onclick = () => {
+  const name = $('pl-name').value.trim(), x = readFields('pl');
+  if(!name || !(x.kcal >= 0)) return toast('Needs a name and a kcal number');
+  openProduct(Object.assign({ name, brand:'', code:findCode, pack:0, serving:0 }, x));
+};
+
+/* ---- barcode camera: read by the browser itself, no picture leaves the device ---- */
+let camera = null, canScan = false;
+(async () => {
+  try{ canScan = !!navigator.mediaDevices && (await BarcodeDetector.getSupportedFormats()).includes('ean_13'); }catch(e){}
+  $('fav-scan').style.display = $('pf-scan').style.display = canScan ? '' : 'none';
+})();
+function stopCamera(){
+  if(!camera) return;
+  camera.getTracks().forEach(t => t.stop());
+  camera = null; $('pf-video').srcObject = null;
+}
+async function startCamera(){
+  showFind('camera');
+  const video = $('pf-video');
+  let stream;
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({ video:{ facingMode:'environment', width:{ ideal:1280 }, height:{ ideal:720 } } });
+    /* closed while the browser was still asking for permission */
+    if(sheetOpen !== 'sheet-find' || $('pf-camera').style.display === 'none') return stream.getTracks().forEach(t => t.stop());
+    camera = stream; video.srcObject = stream; await video.play();
+  }catch(e){
+    if(stream && camera !== stream) return;      // closed in the meantime
+    showFind('list');
+    return toast(e.name === 'NotAllowedError' ? 'The camera is blocked. Allow it in the site settings of your browser.' : 'The camera cannot be used right now');
+  }
+  const detector = new BarcodeDetector({ formats:['ean_13', 'ean_8', 'upc_a'] });
+  for(let last = ''; camera === stream; await new Promise(r => setTimeout(r, 120))){
+    const found = await detector.detect(video).catch(() => []), code = found.length ? found[0].rawValue : '';
+    if(camera !== stream) return;
+    /* only a number that was read twice, so a blurred picture cannot give a wrong product */
+    if(code && code === last){
+      buzz(30); showFind('list');
+      $('pf-q').value = code.length === 12 ? '0' + code : code;
+      return runFind();
+    }
+    if(code) last = code;
+  }
+}
+document.addEventListener('visibilitychange', () => { if(document.visibilityState === 'hidden' && camera) showFind('list'); });
+$('pf-scan').onclick = startCamera;
+$('fav-scan').onclick = () => openFind(useInEntry, true, true);
 $('pf-use').onclick = () => {
   const g = grams($('pf-grams').value);
   if(!(g > 0)) return toast('How many grams is your portion?');
-  useProduct(product.name, portionValues(), g + ' g');
+  useProduct(product.name, portionValues(), g + ' g', product.code);
   closeSheets();
 };
 
-$('n-find').onclick = () => openFind((name, x, note) => { $('n-name').value = name; fillFields('n', x); newNote = note; });
-$('fv-find').onclick = () => openFind((name, x, note) => { $('fv-name').value = name; fillFields('fv', x); $('fv-note').value = note; });
-$('fv-findvar').onclick = () => openFind((name, x, note) => {
+let backToFavs = false;      // a scan switched to "New entry": start on the favourites again next time
+function useInEntry(name, x, note, code){
+  backToFavs = $('tab-new').style.display === 'none';
+  $('n-name').value = name; fillFields('n', x); newNote = note; newCode = code;
+  document.querySelector('#sheet-add [data-tab=new]').click();
+}
+$('n-find').onclick = () => openFind(useInEntry, true);
+$('fv-find').onclick = () => openFind((name, x, note, code) => { $('fv-name').value = name; fillFields('fv', x); $('fv-note').value = note; favCode = code; });
+$('fv-findvar').onclick = () => openFind((name, x, note, code) => {
   /* the first empty row, or a new one; a favourite that had only one set of numbers keeps it as the first variant */
   if(!$('fv-vars').children.length && $('fv-kcal').value !== '') addVariant();
   const empty = [...$('fv-vars').children].find(r => !r.querySelector('.vn').value && Object.values(rowValues(r)).every(n => n === null));
-  const row = variantRow(Object.assign({ name }, x));
+  const row = variantRow(Object.assign({ name, code }, x));
   if(empty) empty.replaceWith(row);
   if(!$('fv-note').value) $('fv-note').value = note;
   syncVariantRows();
 });
+
+/* ---- change a logged meal ---- */
+let editingMeal = null;      // [date, id]
+const findMeal = () => editingMeal && (db.entries[editingMeal[0]] || []).find(m => m.id === editingMeal[1]);
+function openMeal(date, id){
+  editingMeal = [date, id];
+  const m = findMeal(); if(!m) return;
+  $('em-name').value = m.name; fillFields('em', m);
+  $('em-quick').innerHTML = [0.5, 1, 1.5, 2].map(v => '<button data-v="' + v + '">' + v + '×</button>').join('');
+  segSet('em-quick', '1');
+  openSheet('sheet-meal');
+}
+$('em-quick').onclick = e => {
+  const b = e.target.closest('button'), m = findMeal(); if(!b || !m) return;
+  const v = +b.dataset.v; segSet('em-quick', b.dataset.v);
+  fillFields('em', Object.assign({ kcal:Math.round(m.kcal * v) }, macrosOf(m, v)));      // always from what was logged, so 2× and then 1× is the same again
+};
+$('em-save').onclick = () => {
+  const name = $('em-name').value.trim(), x = readFields('em'), m = findMeal();
+  if(!name || !(x.kcal >= 0)) return toast('Needs a name and a kcal number');
+  if(!m){ closeSheets(); return toast('This entry was deleted on another device'); }
+  Object.assign(m, { name }, x, { kcal:Math.round(x.kcal) });
+  save(); closeSheets(); renderToday(false);
+  if($('s-cal').classList.contains('on')) renderCal();
+  toast('Entry changed');
+};
 
 function openAddEx(date){
   activeExDate = date || today();

@@ -1,7 +1,7 @@
 /* npm test: runs all test files at the same time. */
 import { spawn } from 'node:child_process';
 import { join } from 'node:path';
-const files = ['api', 'sync', 'offline', 'olddata', 'variants', 'products'];
+const files = ['api', 'sync', 'offline', 'olddata', 'variants', 'products', 'logging'];
 const codes = await Promise.all(files.map((f, i) => new Promise(done => {
   let out = '';
   const c = spawn(process.execPath, [join(import.meta.dirname, f + '.mjs'), 8810 + i * 10]);

@@ -256,6 +256,7 @@ const Cloud = (() => {
       MACROS.forEach(f => { if(f in c) c[f] = Math.max(0, number(c[f])); });
       if('t' in c && !/^\d{1,2}:\d{2}$/.test(c.t)) delete c.t;
       if('at' in c && !Number.isFinite(c.at)) delete c.at;
+      if('code' in c && !/^\d{8,14}$/.test(c.code)) delete c.code;
       return c;
     };
     /* older items have no `at` yet: take it from their date, time and place in the list */

@@ -212,6 +212,19 @@ have no public database of their own. Pick a product and a portion, and the form
   or wrong, and many products have no shop, so "All shops" finds more.
 - What is saved is a copy. Later changes in their database do not change a favourite.
 
+**Scan** (next to the search in the Add-meal sheet) reads the barcode with the camera. It uses the
+barcode reader of the browser, so the button only appears where there is one: Chrome on Android,
+not iPhone or most desktop browsers. Typing the digits works everywhere. No picture leaves the device.
+
+A favourite or variant that came from a product keeps its barcode. Scanning it again opens that
+favourite, with your own numbers and also offline. A product that is missing in the database can
+be typed from its label once (**Type the label**, numbers for 100 g), and is then remembered too.
+
+## Changing a logged meal
+
+Tap a meal on Today or in the calendar to change its name, portion or numbers. The favourite it
+came from stays as it is.
+
 ## Food categories
 
 Favourites (the Favourites tab and the Add-meal sheet) can carry any combination of

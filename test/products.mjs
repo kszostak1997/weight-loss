@@ -58,6 +58,7 @@ try {
   await page.click('#fv-findvar'); await result('czekoladowe').click(); await page.click('#pf-use'); await page.waitForSelector('#sheet-fav.on');
   await page.locator('.varrow .vn').first().fill('vanilla');
   await page.click('#fv-save'); await noSheet(page);
+  t.eq([(await fav('Lubella riso')).code, ...(await fav('Lubella riso')).variants.map(v => v.code)], [undefined, '5900049003008', '5900049003015'], 'each variant keeps its own barcode');
   t.eq((await fav('Lubella riso')).variants.map(v => [v.name, v.kcal, v.protein, v.fat, v.carbs]), [['vanilla', 210, 6.2, 4.4, 36], ['Riso czekoladowe', 235, 6.8, 5.8, 38]], 'the product is a second variant next to the first');
   await syncNow(page);
   t.eq(await page.evaluate(() => Cloud.status().refused), [], 'the server accepts it');
@@ -78,7 +79,7 @@ try {
   t.eq(await page.inputValue('#fv-name'), 'Half typed', 'the form below stays as it was');
 
   console.log('barcode, shop, strange words');
-  await page.click('#fv-find'); await search('5900049 003008');
+  await page.click('#fv-find'); await search('5900049 003008'); await page.waitForSelector('#pf-one', { state: 'visible' }); await page.click('#pf-back');
   t.eq(asked.at(-1).q, 'code:5900049003008', 'a barcode is looked up as such');
   await page.fill('#pf-q', 'mleko (OR) "x" code:* 3,2%'); await page.click('#pf-shops [data-v=auchan]'); await page.waitForTimeout(100);
   const w = (...l) => l.map(x => `("${x}" OR brands:"xx:${x}" OR brands:"xx:${x[0].toUpperCase() + x.slice(1)}")`).join(' ');

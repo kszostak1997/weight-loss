@@ -5,7 +5,7 @@ const { chromium } = createRequire(import.meta.url)('playwright');
 export const SHOTS = process.env.SHOTS;      // a folder: also save screenshots there
 
 export async function openBrowser() {
-  const browser = await chromium.launch();
+  const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream'] });      // a made-up camera
   const problems = [];
   return {
     problems,
