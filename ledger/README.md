@@ -198,6 +198,20 @@ Changing or deleting a variant never changes meals that are already logged. A fa
 variants are one record for the sync, so if two devices change the same favourite at the same time,
 both versions are shown under **Needs a look**.
 
+## Shop products
+
+**Find a shop product** (in a new entry, in a favourite, and as **+ From a product** for a
+variant) searches [Open Food Facts](https://world.openfoodfacts.org) by name, brand or barcode,
+for products sold in Poland, optionally only those of Auchan, Carrefour or Kaufland. The shops
+have no public database of their own. Pick a product and a portion, and the form is filled in.
+
+- The search runs on the button, not while typing: their limit is 10 searches a minute per
+  user, and the app stops at 9. The device asks them directly and sends only the search words.
+- The data is made by volunteers under the
+  [Open Database License](https://opendatacommons.org/licenses/odbl/1-0/). Numbers can be missing
+  or wrong, and many products have no shop, so "All shops" finds more.
+- What is saved is a copy. Later changes in their database do not change a favourite.
+
 ## Food categories
 
 Favourites (the Favourites tab and the Add-meal sheet) can carry any combination of

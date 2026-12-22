@@ -1918,7 +1918,7 @@ let newNote = '';      // the portion of a product that was looked up, for its f
 $('n-save').onclick = () => {
   const name = $('n-name').value.trim(), x = readFields('n'), kcal = x.kcal, mult = parseFloat($('n-mult').value) || 1;
   let categories = getMultiSeg('n-cat'); if(!categories.length) categories = ['main'];
-  if(!name || !(kcal > 0)) return toast('Needs a name and a kcal number');
+  if(!name || !(kcal >= 0)) return toast('Needs a name and a kcal number');
   if($('n-fav').checked && !db.favs.some(f => f.name.toLowerCase() === name.toLowerCase()))
     db.favs.push(Object.assign({ id:uid(), name, note:newNote, categories, uses:1 }, x, { kcal:Math.round(kcal) }));
   closeSheets(); addMeal(name, kcal * mult, activeDate, macrosOf(x, mult));
@@ -1998,7 +1998,7 @@ $('fv-save').onclick = () => {
   let categories = getMultiSeg('fv-cat'); if(!categories.length) categories = ['main'];
   const variants = readVariants();
   if(!variants) return toast('Each variant needs a name and a kcal number');
-  if(!name || (!variants.length && !(x.kcal > 0))) return toast('Needs a name and a kcal number');
+  if(!name || (!variants.length && !(x.kcal >= 0))) return toast('Needs a name and a kcal number');
   const before = ((editingFav && editingFav.variants) || []).map(v => v.id);
   const f = editingFav || { id:uid(), uses:0 };
   const own = variants[0] || x;
@@ -2026,19 +2026,34 @@ let productCalls = [], products = [], product = null, useProduct = null;
 
 /* their answer in the app's words, or null without a name or calories */
 function toProduct(h){
-  const n = h.nutriments || {}, first = v => Array.isArray(v) ? v[0] : String(v || '').split(',')[0], number = v => { const x = parseFloat(v); return x > 0 ? x : 0; };
+  const n = h.nutriments || {}, number = v => { const x = parseFloat(v); return x > 0 ? x : 0; };
   const kcal = n['energy-kcal_100g'] != null ? number(n['energy-kcal_100g']) : number(n['energy-kj_100g']) / 4.184;
-  const name = String(h.product_name_pl || h.product_name || '').trim();
+  const name = String(h.product_name || '').trim();
+  const brand = String([].concat(h.brands || '')[0]).replace(/^[a-z]{2}:/, '').trim();      // they write "xx:Lubella"
   if(!name || (n['energy-kcal_100g'] == null && n['energy-kj_100g'] == null) || kcal > 950) return null;
-  return { name:name.slice(0, 100), brand:String(first(h.brands) || '').trim(), size:String(h.quantity || '').trim(), kcal,
+  return { name:name.slice(0, 100), brand:brand.charAt(0).toUpperCase() + brand.slice(1), size:String(h.quantity || '').trim(), kcal,
     protein:number(n.proteins_100g), fat:number(n.fat_100g), carbs:number(n.carbohydrates_100g),
     pack:number(h.product_quantity), serving:number(h.serving_quantity) };
 }
+/* Names of shops and brands are stored the way people typed them, so ask for "Lidl" and
+   "lidl". Each word may be in the name or be the brand. */
+const bothCases = (before, w) => [w, w.charAt(0).toUpperCase() + w.slice(1)].map(x => before + x + '"');
+const anyOf = list => '(' + list.join(' OR ') + ')';
+const SHOP_BRANDS = { kaufland:['xx:K-Classic', 'xx:k-classic', 'xx:K-Bio', 'xx:k-bio'] };
 async function searchProducts(text, shop){
-  const clean = text.replace(/[^\p{L}\p{N}%.,-]+/gu, ' ').trim().toLowerCase();
-  const code = clean.replace(/ /g, '');
-  const q = /^\d{8,14}$/.test(code) ? 'code:' + code
-    : clean + ' countries_tags:"en:poland"' + (shop ? ' (stores_tags:"' + shop + '" OR brands_tags:"' + shop + '")' : '');
+  const words = text.toLowerCase().replace(/[^\p{L}\p{N}%.,-]+/gu, ' ').split(' ').map(w => w.replace(/^[-.,]+|[-.,]+$/g, '')).filter(Boolean);
+  const code = words.join('');
+  if(!words.length) return [];
+  if(/^\d{8,14}$/.test(code)) return askProducts('code:' + code);
+  const quoted = words.map(w => anyOf(['"' + w + '"', ...bothCases('brands:"xx:', w)]));
+  const inShop = shop ? [anyOf([...bothCases('stores:"', shop), ...bothCases('brands:"xx:', shop),
+    ...(SHOP_BRANDS[shop] || []).map(b => 'brands:"' + b + '"')])] : [];
+  const found = await askProducts([...quoted, ...inShop, 'countries:"en:poland"'].join(' '));
+  /* nothing: once more, one wrong letter per word allowed ("laciate") and from any country */
+  const plain = words.filter(w => /^[\p{L}\p{N}]+$/u.test(w));
+  return found.length || shop || !plain.length ? found : askProducts(plain.map(w => w.length > 3 ? w + '~1' : '"' + w + '"').join(' '));
+}
+async function askProducts(q){
   if(productCache.has(q)) return productCache.get(q);
   productCalls = productCalls.filter(t => t > Date.now() - 60000);
   if(productCalls.length >= 9) throw new Error('That was a lot of searches. Wait a minute, then try again.');
@@ -2046,7 +2061,7 @@ async function searchProducts(text, shop){
   let r;
   try{
     r = await fetch(PRODUCTS + '?' + new URLSearchParams({ q, langs:'pl,en', page_size:'40',
-      fields:'code,product_name,product_name_pl,brands,quantity,product_quantity,serving_quantity,nutriments' }),
+      fields:'code,product_name,brands,quantity,product_quantity,serving_quantity,nutriments' }),
       { credentials:'omit', signal:AbortSignal.timeout ? AbortSignal.timeout(15000) : undefined });
   }catch(e){ throw new Error('Open Food Facts cannot be reached. Check your connection.'); }
   if(!r.ok) throw new Error(r.status === 429 || r.status === 503 ? 'Open Food Facts is busy. Try again in a minute.' : 'The search did not work (' + r.status + ').');
@@ -2072,7 +2087,7 @@ async function runFind(){
   try{ products = await searchProducts(text, shop); }
   catch(e){ return say('Not found', e.message); }
   finally{ $('pf-go').disabled = false; }
-  if(!products.length) return say('Nothing found', shop ? 'Many products have no shop in the database. Try "All shops".' : 'Try fewer words or only the brand. You can always type the numbers from the label.');
+  if(!products.length) return say('Nothing found', shop ? 'Many products have no shop in the database. Try "All shops".' : 'Try fewer words, or Polish letters: piątnica, not piatnica. You can always type the numbers from the label.');
   $('pf-q').blur();
   box.innerHTML = products.map((p, i) => '<button class="fav" data-product="' + i + '"><div class="fname">' + esc(p.name) +
     '<div class="fmeta">' + esc([p.brand, p.size, macroText(p)].filter(Boolean).join(' · ')) + '</div></div>' +
