@@ -200,5 +200,7 @@ since that's what the chips are filtering.
 An Android app that only opens the address (a Trusted Web Activity, made with
 [PWABuilder](https://www.pwabuilder.com) or Bubblewrap) works with the login.
 `.well-known/assetlinks.json` connects the app to the address and stays public for that.
+The file still names the app that was made for the old address (`throbbing-surf-b5f0`); a new
+app for the current address needs its own entry there.
 Copying the files into an app (Capacitor) does not work any more, because the app has to
 be opened from the address where its login and data are.

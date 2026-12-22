@@ -6,35 +6,21 @@ It takes about 30 minutes.
 **Never write your username or password in a file, a commit or a chat.** They only go into
 Cloudflare (step 6) and your password manager.
 
-**Do not clear browser data and do not remove the app from your phone** until step 7 is done.
-Your old entries are stored there, and only the old address can read them.
+**Do not clear browser data** until step 7 is done. Entries that you made so far are stored
+only in the browser, separately for each address of the app.
 
-## 1. Make sure the old address works
+## 1. Check the Worker
 
-Your entries belong to the address `https://throbbing-surf-b5f0.kszostak1997.workers.dev`.
-A site at another address, for example `weight-loss…workers.dev`, cannot see them.
+1. Open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) in Cloudflare
+   and open the Worker `weight-loss`. Its address is shown there (`weight-loss.….workers.dev`).
+2. **Settings** → **Builds**: it should show the repository `kszostak1997/weight-loss` and the
+   production branch `main`. If it shows nothing: **Connect** → GitHub → choose the repository →
+   branch `main` → build command empty → deploy command `npx wrangler deploy`.
 
-1. Open [Workers & Pages](https://dash.cloudflare.com/?to=/:account/workers-and-pages) in Cloudflare.
-2. If `throbbing-surf-b5f0` is in the list, go to step 2.
-3. If it is not there, bring it back:
-   1. If there is a Worker `weight-loss`: open it → **Settings** → **Builds** → **Disconnect**.
-      Do not delete it yet.
-   2. **Create application** → **GitHub** → repository `kszostak1997/weight-loss`.
-   3. Change the project name to exactly `throbbing-surf-b5f0`. Production branch `main`,
-      build command empty, deploy command `npx wrangler deploy`.
-   4. **Save and Deploy**. Then check that the address above opens the app.
-      If Cloudflare gives it another ending than `kszostak1997.workers.dev`, stop: the address must be
-      the same as before (**Workers & Pages** → **Your subdomain**).
+## 2. Save what you have now
 
-If Cloudflare opens a pull request that changes `name` in `wrangler.jsonc`, close it. Do not merge it.
-
-## 2. Save a backup of what you have now
-
-Do this on **every** phone or computer where you used the app.
-
-1. Open the app the way you always do, at the old address.
-2. **Favourites** → scroll down → **Export a backup file**. Keep the file.
-3. If you also made entries at another address (for example `weight-loss…`), export there too.
+Open the app at the new address → **Favourites** → scroll down → **Export a backup file**. Keep the
+file. Do this on every device where you made entries. For entries from the old Worker see step 8.
 
 ## 3. Create the database
 
@@ -46,28 +32,27 @@ You do not need to create tables. The app does that itself.
 
 ## 4. Put the database ID into the code
 
-1. On github.com open the repository, choose the branch `claude/jolly-ramanujan-eyt9ll`,
-   open `wrangler.jsonc` and click the pencil (Edit).
+1. On github.com open the file
+   [`wrangler.jsonc`](https://github.com/kszostak1997/weight-loss/edit/main/wrangler.jsonc) in the branch `main`
+   and click the pencil (Edit).
 2. Replace `PASTE-YOUR-DATABASE-ID-HERE` with your ID. Keep the quotation marks.
-3. **Commit changes** → *Commit directly to the claude/jolly-ramanujan-eyt9ll branch*.
+3. **Commit changes** → *Commit directly to the main branch*.
 
-A red ✗ next to a commit on this branch does not matter. Only `main` changes your site.
+Until you do this, every build fails (red ✗) and the site stays as it was.
 
-## 5. Go live
+## 5. Wait until it is live
 
-1. On github.com: **Pull requests** → **New pull request** → base `main`, compare
-   `claude/jolly-ramanujan-eyt9ll` → **Create pull request** → **Merge pull request**.
-2. In Cloudflare open the Worker `throbbing-surf-b5f0` → **Deployments** and wait until the build has finished (1–3 minutes).
-3. Open your address. It must say **Almost ready**. Nobody can log in yet.
+1. In Cloudflare open the Worker `weight-loss` → **Deployments** and wait until the build has finished (1–3 minutes).
+2. Open your address. It must say **Almost ready**. Nobody can log in yet.
 
 If the build fails, the old site stays online. The build log shows the reason; most likely the
-database ID or the name in `wrangler.jsonc` is wrong.
+database ID is wrong.
 
 ## 6. Set your username and password
 
 1. Let your password manager create a password: random, 20 characters or more. Do not use a short
    one that you can remember. The minimum is 14 characters.
-2. Cloudflare → `throbbing-surf-b5f0` → **Settings** → **Variables and Secrets** → **Add**.
+2. Cloudflare → `weight-loss` → **Settings** → **Variables and Secrets** → **Add**.
 3. Type **Secret**, name `LEDGER_USERNAME`, value: your username.
 4. **Add variable**: type **Secret**, name `LEDGER_PASSWORD`, value: your password.
 5. **Deploy**.
@@ -79,8 +64,8 @@ Choose the type **Secret**, not Text. A Text value can be read in the dashboard,
 Start with the device that has the most entries.
 
 1. Open the app and log in.
-2. The app shows *Data found in this browser*. Tap **Upload to my account**.
-   For entries from another address: **Favourites** → **Add data from a backup file** → choose the file from step 2.
+2. If the app shows *Data found in this browser*: tap **Upload to my account**.
+   If you have a backup file from somewhere else: **Favourites** → **Add data from a backup file**.
 3. Check your entries in the calendar.
 4. Do the same on your other devices. Data that exists twice is not added twice. If two devices have
    a different value for the same thing, you find both under **Favourites** → **Needs a look**.
@@ -88,10 +73,24 @@ Start with the device that has the most entries.
 The old copy stays in the browser. When you are sure that everything is there, you can delete it with
 **Favourites** → **Delete it from this browser**.
 
-## 8. Recommended afterwards
+## 8. Entries from the old Worker (only if you need them)
 
-- **Clean up:** delete the Worker `weight-loss` if you have one and your entries from there are moved.
-  It would stay a second, open copy of the old app (without your data).
+The old Worker `throbbing-surf-b5f0` had another address, and the new address cannot see entries that
+were made there. They are still in the browser that you used, as long as you did not clear its data.
+If you have a backup file from there, add it as in step 7 and skip this.
+
+1. **Workers & Pages** → **Create application** → **GitHub** → `kszostak1997/weight-loss`. Change the
+   project name to exactly `throbbing-surf-b5f0`, branch `main` → **Save and Deploy**.
+   It uses the same database, so everything ends up in the same account.
+2. Add the same two secrets there (step 6).
+3. On each device where you used the old app, open `https://throbbing-surf-b5f0.kszostak1997.workers.dev`
+   in the same browser as back then, log in, and tap **Upload to my account**.
+4. Check that the entries are at the new address too. Then delete the Worker `throbbing-surf-b5f0`.
+
+## 9. Recommended afterwards
+
+- **On the phone:** open the new address in Chrome → Menu → **Add to Home screen**. An Android app that
+  was made for the old address does not open the new one.
 - **Hide the code:** GitHub → repository → **Settings** → **General** → *Danger Zone* →
   **Change visibility** → private. The site stays online, because Cloudflare hosts it. Do not remove
   the *Cloudflare Workers and Pages* app from the repository.

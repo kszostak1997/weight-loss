@@ -3,7 +3,7 @@
   // is the static files in ledger/. See SETUP.md for the setup steps.
   "$schema": "./node_modules/wrangler/config-schema.json",
   // must be the name of the Worker in the Cloudflare dashboard
-  "name": "throbbing-surf-b5f0",
+  "name": "weight-loss",
   "main": "worker/index.js",
   "compatibility_date": "2026-09-06",
   "workers_dev": true,
