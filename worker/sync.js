@@ -30,6 +30,11 @@ const item = fields => (v, key) =>
   v.id === key.slice(key.lastIndexOf('/') + 1) &&
   text(500)(v.name) && kcal(v.kcal) && Object.entries(fields).every(([f, check]) => check(v[f]));
 
+/* a favourite in several versions, each with its own kcal and protein */
+const variants = v => Array.isArray(v) && v.length <= 100 && v.every(x =>
+  x !== null && typeof x === 'object' && typeof x.id === 'string' && /^[A-Za-z0-9_-]{1,64}$/.test(x.id) &&
+  text(100)(x.name) && kcal(x.kcal) && optional(num(0, 1e5))(x.protein));
+
 const KINDS = [
   [`profile/[A-Za-z]{1,24}`,   v => num(-1e6, 1e6)(v) || text(40)(v)],
   [`settings/[A-Za-z]{1,24}`,  v => num(-1e6, 1e6)(v) || text(40)(v)],
@@ -39,7 +44,8 @@ const KINDS = [
   [`entry/${DATE}/${ID}`,      item({ protein: optional(num(0, 1e5)), t: time, at: optional(num(0, 1e14)) })],
   [`customEx/${DATE}/${ID}`,   item({ at: optional(num(0, 1e14)) })],
   [`fav/${ID}`,                item({ protein: optional(num(0, 1e5)), note: optional(text(1000)),
-                                      categories: optional(v => Array.isArray(v) && v.length <= 20 && v.every(text(40))) })],
+                                      categories: optional(v => Array.isArray(v) && v.length <= 20 && v.every(text(40))),
+                                      variants: optional(variants) })],
   [`exFav/${ID}`,              item({ unit: optional(text(100)) })],
   [`(?:favUse|exFavUse)/${ID}`, num(0, 1e9)],
   [`seen/[\\x20-\\x7e]{1,80}`, v => v === 1],
@@ -55,7 +61,7 @@ function opProblem([k, v, base, t]) {
   if (!kind) return 'unknown kind of data';
   if (!Number.isInteger(base) || base < 0 || !Number.isFinite(t)) return 'bad revision or time';
   if (v === null) return null;
-  if (typeof v !== 'string' || v.length > 4000) return 'too large';
+  if (typeof v !== 'string' || v.length > 30000) return 'too large';
   try { return kind[1](JSON.parse(v), k) ? null : 'unexpected value'; } catch { return 'not JSON'; }
 }
 

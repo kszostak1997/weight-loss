@@ -159,6 +159,15 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .seg.col{flex-direction:column}
 .seg.col button{text-align:left;padding:13px 14px}
 .seg.col button .sm2{display:block;font-size:12px;font-weight:400;opacity:.62;margin-top:2px}
+.seg.vars{display:grid;grid-template-columns:1fr 1fr;max-height:38vh;overflow-y:auto;margin-bottom:14px}
+.seg.vars button{text-align:left;padding:11px 13px;overflow-wrap:anywhere}
+.seg.vars button .sm2{display:block;font-size:12px;font-weight:400;opacity:.7;margin-top:2px}
+.varrow{display:grid;grid-template-columns:1fr 72px 72px 30px;gap:8px;align-items:center;margin-bottom:8px}
+.varrow input{width:100%;min-width:0;padding:12px 10px;font-size:16px;font-weight:500;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.varrow input:focus{outline:0;border-color:var(--ink);box-shadow:0 0 0 3px var(--neutral)}
+.varrow .del{width:30px;height:30px;border-radius:999px;background:var(--track);color:var(--ink-3);display:flex;align-items:center;justify-content:center}
+.varrow .del svg{width:12px;height:12px;display:block}
+.varrow.head{margin-bottom:7px}
 .check{display:flex;align-items:center;gap:11px;padding:10px 0;font-size:15px;font-weight:400}
 .check input{width:20px;height:20px;accent-color:var(--ink)}
 .tabs{display:flex;gap:4px;background:var(--track);padding:4px;border-radius:12px;margin-bottom:16px}
@@ -195,7 +204,7 @@ button{background:none;border:0;padding:0;cursor:pointer}
 .fav{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);width:100%;text-align:left}
 .fav:last-child{border-bottom:0}
 .fav .fname{flex:1;min-width:0;font-size:15px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.fav .fmeta{font-size:12px;font-weight:400;color:var(--ink-3);margin-top:1px}
+.fav .fmeta{font-size:12px;font-weight:400;color:var(--ink-3);margin-top:1px;overflow:hidden;text-overflow:ellipsis}
 .fav .fkcal{font-size:16px;font-weight:700;font-variant-numeric:tabular-nums}
 .fav .plus{width:30px;height:30px;flex:0 0 30px;border-radius:999px;background:var(--neutral);color:var(--ink);
   display:flex;align-items:center;justify-content:center}
@@ -625,11 +634,14 @@ button{background:none;border:0;padding:0;cursor:pointer}
   <div class="panel">
     <div class="grab"></div>
     <h2 id="pt-name">Portion</h2>
+    <div class="seg vars" id="pt-vars" style="display:none"></div>
     <div class="seg" id="pt-quick"></div>
     <div class="field" style="margin-top:14px"><label class="lbl">Or type a multiplier</label><input id="pt-mult" type="number" inputmode="decimal" step="0.25" value="1"></div>
     <div class="kv"><span class="k">That is</span><span class="v" id="pt-total">0<em>kcal</em></span></div>
     <div style="height:14px"></div>
     <button class="btn" id="pt-add">Add to today</button>
+    <div style="height:8px"></div>
+    <button class="btn ghost sm" id="pt-newvar">+ New variant</button>
   </div>
 </div>
 
@@ -639,9 +651,15 @@ button{background:none;border:0;padding:0;cursor:pointer}
     <div class="grab"></div>
     <h2 id="fv-ttl">New favourite</h2>
     <div class="field"><label class="lbl">Name</label><input id="fv-name" autocomplete="off"></div>
-    <div class="row2">
+    <div class="row2" id="fv-base">
       <div class="field"><label class="lbl">Kcal per portion</label><input id="fv-kcal" type="number" inputmode="numeric"></div>
       <div class="field"><label class="lbl">Protein g</label><input id="fv-protein" type="number" inputmode="numeric" placeholder="optional"></div>
+    </div>
+    <div class="field">
+      <div class="varrow head" id="fv-varhead"><span class="lbl">Variant</span><span class="lbl">Kcal</span><span class="lbl">Protein</span></div>
+      <div id="fv-vars"></div>
+      <button class="btn ghost sm" id="fv-addvar">+ Add variant</button>
+      <div class="note" id="fv-varnote">For one thing in several versions, like coffee: black, with milk, with sugar.</div>
     </div>
     <div class="field"><label class="lbl">Portion note</label><input id="fv-note" placeholder="100 g / 1 bowl"></div>
     <div class="field"><label class="lbl">Category</label>
@@ -1555,9 +1573,19 @@ function segSet(id, val){ [...$(id).children].forEach(b => b.classList.toggle('o
 function setMultiSeg(id, vals){ [...$(id).children].forEach(b => b.classList.toggle('on', (vals||[]).includes(b.dataset.v))); }
 function getMultiSeg(id){ return [...$(id).querySelectorAll('button.on')].map(b => b.dataset.v); }
 
+/* ---------- variants: one favourite in several versions (coffee: black, with milk) ----------
+   Each has its own name, kcal and protein. The favourite's own kcal and protein are then
+   those of its first variant and not shown. */
+/* the most used one first, otherwise in the order they were written */
+const variantsOf = f => [...(f.variants || [])].sort((a,b) => (b.uses||0) - (a.uses||0));
+/* every word has to be somewhere in the name and variant together, so "coffee milk" works */
+const searchWords = q => (q||'').toLowerCase().split(/\s+/).filter(Boolean);
+const hasWords = (text, words) => words.every(w => text.toLowerCase().includes(w));
+const variantFound = (f, words) => variantsOf(f).find(v => hasWords(f.name + ' ' + v.name, words));
+
 function renderFavList(box, editable, filter, cat){
-  const q = (filter||'').toLowerCase();
-  const list = db.favs.filter(f => (!q || f.name.toLowerCase().includes(q)) && (!cat || (f.categories||[]).includes(cat)))
+  const q = searchWords(filter).length > 0, words = searchWords(filter);
+  const list = db.favs.filter(f => (!q || hasWords(f.name, words) || variantFound(f, words)) && (!cat || (f.categories||[]).includes(cat)))
                       .sort((a,b) => (b.uses||0) - (a.uses||0) || a.name.localeCompare(b.name));
   if(!list.length){
     box.innerHTML = '<div class="empty"><b>' + (q || cat ? 'No match' : 'No favourites yet') + '</b>' +
@@ -1565,10 +1593,12 @@ function renderFavList(box, editable, filter, cat){
     return;
   }
   box.innerHTML = list.map(f => {
-    const meta = [f.note, f.protein ? fmt(f.protein) + 'g protein' : null].filter(Boolean).join(' · ');
+    const vs = variantsOf(f), kcals = vs.length ? vs.map(v => v.kcal) : [f.kcal], low = Math.min(...kcals), high = Math.max(...kcals);
+    const meta = (vs.length ? [plural(vs.length, 'variant'), vs.map(v => v.name).join(', ')]
+                            : [f.note, f.protein ? fmt(f.protein) + 'g protein' : null]).filter(Boolean).join(' · ');
     return '<button class="fav" data-fav="' + f.id + '">' +
       '<div class="fname">' + esc(f.name) + (meta ? '<div class="fmeta">' + esc(meta) + '</div>' : '') + '</div>' +
-      '<div class="fkcal">' + fmt(f.kcal) + '</div>' +
+      '<div class="fkcal">' + fmt(low) + (high > low ? '–' + fmt(high) : '') + '</div>' +
       '<div class="plus">' + (editable ? ICON_PEN : ICON_PLUS) + '</div></button>';
   }).join('');
 }
@@ -1621,9 +1651,16 @@ function addCustomEx(name, kcal, date){
   refreshAfterActivityChange();
 }
 
-function openPortion(fav){
+let ptVariant = null;
+function openPortion(fav, variantId){
   pending = fav;
-  $('pt-name').textContent = fav.name + ' · ' + fmt(fav.kcal) + ' kcal' + (fav.note ? ' / ' + fav.note : '');
+  const vs = variantsOf(fav);
+  ptVariant = vs.find(v => v.id === variantId) || vs[0] || null;
+  $('pt-vars').style.display = vs.length ? '' : 'none';
+  $('pt-vars').innerHTML = vs.map(v => '<button data-v="' + v.id + '">' + esc(v.name) +
+    '<span class="sm2">' + fmt(v.kcal) + ' kcal' + (v.protein ? ' · ' + fmt(v.protein) + 'g protein' : '') + '</span></button>').join('');
+  segSet('pt-vars', ptVariant && ptVariant.id);
+  $('pt-name').textContent = fav.name + (vs.length ? '' : ' · ' + fmt(fav.kcal) + ' kcal') + (fav.note ? (vs.length ? ' · ' : ' / ') + fav.note : '');
   const q = $('pt-quick'); q.innerHTML = '';
   [0.5,1,1.5,2].forEach(v => {
     const b = document.createElement('button');
@@ -1636,8 +1673,12 @@ function openPortion(fav){
 }
 function ptTotal(){
   const m = parseFloat($('pt-mult').value) || 0;
-  setV('pt-total', fmt(pending.kcal * m), 'kcal');
+  setV('pt-total', fmt((ptVariant || pending).kcal * m), 'kcal');
 }
+$('pt-vars').onclick = e => {
+  const b = e.target.closest('button'); if(!b) return;
+  ptVariant = pending.variants.find(v => v.id === b.dataset.v); segSet('pt-vars', b.dataset.v); ptTotal();
+};
 /* ---------- navigation, wired into browser history ----------
    Every tab change and every sheet pushes an entry, so the Android
    back button steps back through the app instead of closing it.
@@ -1717,7 +1758,8 @@ document.addEventListener('click', e => {
   if(fav){
     const f = db.favs.find(x => x.id === fav.dataset.fav); if(!f) return;
     if(fav.closest('#me-favs')) return openFavEditor(f);
-    openPortion(f); return;
+    const words = searchWords($('fav-search').value), hit = !hasWords(f.name, words) && variantFound(f, words);
+    openPortion(f, hit && hit.id); return;
   }
   const exfav = e.target.closest('[data-exfav]');
   if(exfav){
@@ -1810,12 +1852,65 @@ $('n-save').onclick = () => {
 $('pt-mult').oninput = () => { segSet('pt-quick','__'); ptTotal(); };
 $('pt-add').onclick = () => {
   const m = parseFloat($('pt-mult').value) || 1;
-  const f = db.favs.find(x => x.id === pending.id); if(f) f.uses = (f.uses||0) + 1;
-  closeSheets(); addMeal(pending.name + (m !== 1 ? ' ×' + m : ''), pending.kcal * m, activeDate, (pending.protein||0) * m);
+  const eaten = ptVariant || pending;
+  pending.uses = (pending.uses||0) + 1;
+  if(ptVariant) ptVariant.uses = (ptVariant.uses||0) + 1;
+  closeSheets(); addMeal(pending.name + (ptVariant ? ', ' + ptVariant.name : '') + (m !== 1 ? ' ×' + m : ''), eaten.kcal * m, activeDate, (eaten.protein||0) * m);
 };
+$('pt-newvar').onclick = () => { openFavEditor(pending, true); addVariant(); };
 
-function openFavEditor(f){
-  editingFav = f || null;
+/* ---- the variant rows in the favourite editor ---- */
+function variantRow(v){
+  const row = document.createElement('div');
+  row.className = 'varrow'; row.dataset.id = v.id || '';
+  row.innerHTML = '<input class="vn" placeholder="With milk" maxlength="100" autocomplete="off" aria-label="Variant name">' +
+    '<input class="vk" type="number" inputmode="numeric" aria-label="Kcal"><input class="vp" type="number" inputmode="numeric" aria-label="Protein in grams">' +
+    '<button class="del" aria-label="Remove variant">' + ICON_X + '</button>';
+  row.querySelector('.vn').value = v.name || '';
+  row.querySelector('.vk').value = v.kcal == null ? '' : v.kcal;
+  row.querySelector('.vp').value = v.protein || '';
+  $('fv-vars').appendChild(row);
+  return row;
+}
+/* with variants, the kcal and protein of the favourite itself are not needed */
+function syncVariantRows(){
+  const any = $('fv-vars').children.length > 0;
+  $('fv-base').style.display = any ? 'none' : '';
+  $('fv-varhead').style.display = any ? '' : 'none';
+  $('fv-varnote').style.display = any ? 'none' : '';
+}
+function addVariant(){
+  if($('fv-vars').children.length >= 100) return toast('100 variants is the limit');
+  let row;
+  /* the first time, the values that are there already become the first variant */
+  if(!$('fv-vars').children.length && $('fv-kcal').value !== ''){
+    row = variantRow({ kcal:$('fv-kcal').value, protein:$('fv-protein').value }); variantRow({});
+  } else row = variantRow({});
+  syncVariantRows(); row.querySelector('.vn').focus();
+}
+$('fv-addvar').onclick = addVariant;
+$('fv-vars').onclick = e => {
+  const row = e.target.closest('.del') && e.target.closest('.varrow'); if(!row) return;
+  if($('fv-vars').children.length === 1){ $('fv-kcal').value = row.querySelector('.vk').value; $('fv-protein').value = row.querySelector('.vp').value; }
+  row.remove(); syncVariantRows();
+};
+/* the variants as typed, without empty rows; null when one is incomplete */
+function readVariants(){
+  const out = [], before = (editingFav && editingFav.variants) || [];
+  for(const row of $('fv-vars').children){
+    const [name, k, p] = ['.vn', '.vk', '.vp'].map(c => row.querySelector(c).value.trim()), kcal = parseFloat(k);
+    if(!name && !k && !p) continue;
+    if(!name || !(kcal >= 0)) return null;
+    const old = before.find(v => v.id === row.dataset.id);
+    out.push({ id:old ? old.id : uid(), name, kcal:Math.round(kcal), protein:Math.max(0, Math.round(parseFloat(p) || 0)), uses:old ? old.uses || 0 : 0 });
+  }
+  return out;
+}
+
+let favThenAdd = false;      // opened from the picker: go back there after saving
+function openFavEditor(f, thenAdd){
+  editingFav = f || null; favThenAdd = !!thenAdd;
+  $('fv-vars').innerHTML = ''; ((f && f.variants) || []).forEach(variantRow); syncVariantRows();
   $('fv-ttl').textContent = f ? 'Edit favourite' : 'New favourite';
   $('fv-name').value = f ? f.name : ''; $('fv-kcal').value = f ? f.kcal : ''; $('fv-protein').value = f && f.protein ? f.protein : ''; $('fv-note').value = f ? (f.note||'') : '';
   setMultiSeg('fv-cat', (f && f.categories) || []);
@@ -1827,10 +1922,19 @@ $('fv-save').onclick = () => {
   const name = $('fv-name').value.trim(), kcal = parseFloat($('fv-kcal').value), note = $('fv-note').value.trim();
   const protein = Math.round(parseFloat($('fv-protein').value) || 0);
   let categories = getMultiSeg('fv-cat'); if(!categories.length) categories = ['main'];
-  if(!name || !(kcal > 0)) return toast('Needs a name and a kcal number');
-  if(editingFav) Object.assign(editingFav, { name, kcal:Math.round(kcal), protein, note, categories });
-  else db.favs.push({ id:uid(), name, kcal:Math.round(kcal), protein, note, categories, uses:0 });
-  save(); closeSheets(); renderMe(); toast('Favourite saved');
+  const variants = readVariants();
+  if(!variants) return toast('Each variant needs a name and a kcal number');
+  if(!name || (!variants.length && !(kcal > 0))) return toast('Needs a name and a kcal number');
+  const before = ((editingFav && editingFav.variants) || []).map(v => v.id);
+  const f = editingFav || { id:uid(), uses:0 };
+  Object.assign(f, { name, kcal:Math.round(kcal), protein, note, categories });
+  if(variants.length) Object.assign(f, { variants, kcal:variants[0].kcal, protein:variants[0].protein });
+  else delete f.variants;
+  if(!editingFav) db.favs.push(f);
+  save(); renderMe(); toast('Favourite saved');
+  if(!favThenAdd) return closeSheets();
+  const added = variants.filter(v => !before.includes(v.id)).pop();
+  openPortion(f, added && added.id);
 };
 $('fv-del').onclick = () => {
   if(!editingFav) return;

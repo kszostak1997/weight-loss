@@ -84,7 +84,8 @@ try {
       for (let i = n(5); i; i--) d.activity[day()] = { ex: { squat: true }, steps: n(20000) };
       for (let i = n(4); i; i--) (d.customEx[day()] ||= []).push({ id: id(), name: 'Walk', kcal: n(300), at: n(1e9) });
       for (let i = n(4); i; i--) d.exFavs.push({ id: id(), name: 'Pull-up', kcal: 1.5, byCount: true, unit: 'reps', uses: n(5) });
-      for (let i = n(4); i; i--) d.favs.push({ id: id(), name: 'Fav', kcal: n(500), protein: 0, note: '', categories: ['main', 'snacks'], uses: 0 });
+      for (let i = n(4); i; i--) d.favs.push({ id: id(), name: 'Fav', kcal: n(500), protein: 0, note: '', categories: ['main', 'snacks'], uses: n(3) - 1,
+        ...(i % 2 ? { variants: [1, 2, 3].map(x => ({ id: id(), name: 'Łagodny ' + x, kcal: n(300) - 1, protein: n(20), uses: n(4) - 1 })) } : {}) });
       d.seen['over:' + day()] = 1; d.seen['ms:25'] = 1;
       Object.keys(d.entries).forEach(k => { if (!d.entries[k].length) delete d.entries[k]; });
       const recs = o => Object.fromEntries(Object.entries(Cloud.explode(o)).map(([k, v]) => [k, [v, 0]]));

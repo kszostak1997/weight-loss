@@ -36,7 +36,11 @@ export const tab = (page, name) => page.click(`#nav button[data-s=${name}]`);
 export const noSheet = page => page.waitForFunction(() => !document.querySelector('.sheet.on'));
 export const syncNow = page => page.evaluate(() => Cloud.sync());
 export const data = page => page.evaluate(() => db);
-export const shot = (page, name) => SHOTS && page.screenshot({ path: `${SHOTS}/${name}.png` });
+export const shot = async (page, name) => {
+  if (!SHOTS) return;
+  await page.waitForFunction(() => getComputedStyle(document.getElementById('toast') || document.body).opacity === '0' || !document.getElementById('toast'));
+  await page.screenshot({ path: `${SHOTS}/${name}.png` });
+};
 
 export async function saveProfile(page, p = { age: 30, h: 180, w: 90, tw: 80 }) {
   await tab(page, 'prog');

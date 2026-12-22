@@ -184,6 +184,19 @@ directly, like a meal — not rescaled by bodyweight the way PLAN items are). Ch
 single tap to log again later — the same favourite/new-entry pattern the food side
 already uses.
 
+## Variants
+
+A favourite can hold up to 100 variants, each with its own name, kcal and protein: *Coffee* with
+black, with milk, milk and sugar. **+ Add variant** in the favourite editor makes them; on a
+favourite that already exists, its current numbers become the first variant. Tapping the favourite
+in the Add-meal sheet then shows the variants, with the one used most already chosen, and logs
+"Coffee, with milk". **+ New variant** in that sheet adds one on the spot. The search also looks at
+variant names.
+
+Changing or deleting a variant never changes meals that are already logged. A favourite and its
+variants are one record for the sync, so if two devices change the same favourite at the same time,
+both versions are shown under **Needs a look**.
+
 ## Food categories
 
 Favourites (the Favourites tab and the Add-meal sheet) can carry any combination of
