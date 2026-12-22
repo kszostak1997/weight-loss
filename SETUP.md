@@ -22,23 +22,15 @@ only in the browser, separately for each address of the app.
 Open the app at the new address → **Favourites** → scroll down → **Export a backup file**. Keep the
 file. Do this on every device where you made entries. For entries from the old Worker see step 8.
 
-## 3. Create the database
+## 3. Create the database (done)
 
-1. In the **same** Cloudflare account open [D1 SQL database](https://dash.cloudflare.com/?to=/:account/workers/d1).
-2. **Create Database** → name `ledger` → **Create**.
-3. Copy the **Database ID** (it looks like `1a2b3c4d-1234-…`). It is not a secret.
+The D1 database `ledger` exists. You do not need to create tables. The app does that itself.
 
-You do not need to create tables. The app does that itself.
+## 4. Put the database ID into the code (done)
 
-## 4. Put the database ID into the code
-
-1. On github.com open the file
-   [`wrangler.jsonc`](https://github.com/kszostak1997/weight-loss/edit/main/wrangler.jsonc) in the branch `main`
-   and click the pencil (Edit).
-2. Replace `PASTE-YOUR-DATABASE-ID-HERE` with your ID. Keep the quotation marks.
-3. **Commit changes** → *Commit directly to the main branch*.
-
-Until you do this, every build fails (red ✗) and the site stays as it was.
+The ID is in `wrangler.jsonc`. It is not a secret. If you ever create a new database, replace the ID
+there: Cloudflare → [D1 SQL database](https://dash.cloudflare.com/?to=/:account/workers/d1) → the
+database → copy the **Database ID**.
 
 ## 5. Wait until it is live
 

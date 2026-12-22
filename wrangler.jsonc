@@ -19,10 +19,8 @@
     {
       "binding": "DB",
       "database_name": "ledger",
-      // Replace this with the ID of your own D1 database. It is not a secret:
-      // it is useless without access to your Cloudflare account. With the
-      // placeholder Cloudflare refuses to deploy, so the old site stays as it is.
-      "database_id": "PASTE-YOUR-DATABASE-ID-HERE"
+      // Not a secret: it is useless without access to the Cloudflare account.
+      "database_id": "94c351c1-e720-402a-beb3-6180dec824b9"
     }
   ]
 }
