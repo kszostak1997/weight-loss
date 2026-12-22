@@ -1,10 +1,28 @@
 {
-  // This repo has no Worker script — it's a static PWA (see ledger/index.html).
-  // This tells `wrangler versions upload` / `wrangler deploy` to serve the
-  // ledger/ folder as static assets instead of looking for a src/index.ts.
+  // The Worker in worker/ checks the login and stores the data; the app itself
+  // is the static files in ledger/. See SETUP.md for the setup steps.
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  // must be the name of the Worker in the Cloudflare dashboard
   "name": "throbbing-surf-b5f0",
+  "main": "worker/index.js",
   "compatibility_date": "2026-09-06",
+  "workers_dev": true,
+  // old and test versions of the app get no public address of their own
+  "preview_urls": false,
   "assets": {
-    "directory": "./ledger"
-  }
+    "directory": "./ledger",
+    "binding": "ASSETS",
+    // every request goes through the login check, files included
+    "run_worker_first": true
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ledger",
+      // Replace this with the ID of your own D1 database. It is not a secret:
+      // it is useless without access to your Cloudflare account. With the
+      // placeholder Cloudflare refuses to deploy, so the old site stays as it is.
+      "database_id": "PASTE-YOUR-DATABASE-ID-HERE"
+    }
+  ]
 }

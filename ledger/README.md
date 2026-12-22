@@ -2,23 +2,27 @@
 
 A calorie ledger built around one idea: the day's number should be impossible to ignore.
 
-## Run it on your phone right now
+## Setting it up
 
-1. Put these files on any static host (Cloudflare Pages works, `wrangler pages deploy .`).
-2. Open the URL in Chrome on Android.
-3. Menu → **Add to Home screen**. It installs as a standalone app, works offline, no browser chrome.
+The app is private: it needs a login, and a small server part that checks it and
+stores the data. [`SETUP.md`](../SETUP.md) has all steps; they only need a browser.
 
-Locally: `python3 -m http.server 8080` then open `http://<your-lan-ip>:8080` on the phone.
-The service worker needs `http(s)`, not `file://`.
+On the phone: open the address in Chrome, log in, then Menu → **Add to Home screen**.
+It installs as a standalone app and works offline.
 
 ## Files
 
 | File | What it is |
 |---|---|
-| `index.html` | The whole app, including the embedded Roboto webfont. No build step, no dependencies, no network calls. |
-| `manifest.webmanifest` | Makes it installable as a standalone app. |
-| `sw.js` | Offline cache, network-first so redeploys are picked up. |
-| `icon-*.png` | Home screen icons. |
+| `ledger/index.html` | The whole app, including the embedded Roboto webfont. No build step. |
+| `ledger/sync.js` | Keeps the data on the device and in the cloud the same. Also reads data from before the login. |
+| `ledger/sw.js` | Offline copy of the app, network-first so redeploys are picked up. |
+| `ledger/manifest.webmanifest`, `ledger/icon-*.png` | Make it installable. |
+| `worker/index.js` | The server part (a Cloudflare Worker). Every request goes through it first. |
+| `worker/auth.js`, `worker/pages.js` | Login, sessions, login limit; the login page. |
+| `worker/sync.js`, `worker/schema.js` | The data endpoint; the database tables (created on first use). |
+| `wrangler.jsonc` | Tells Cloudflare what to deploy and which database to use. |
+| `test/` | `npm install`, then `npm test`. Runs the real Worker locally with a made-up login. Needs Playwright with Chromium. |
 
 ## Screens
 
@@ -37,8 +41,8 @@ same form, still explicitly saved (age/height/sex/weight all get validated
 together before anything downstream recalculates).
 
 Favourites holds exactly what its name says — reusable meals and reusable
-exercises — plus **Data** (export/restore/erase) at the bottom, since it has to
-live somewhere and this is the closest thing left to a settings screen.
+exercises — plus **Account** (sync, log out) and **Data** (export/add a backup/erase)
+at the bottom, since they have to live somewhere and this is the closest thing left to a settings screen.
 
 ## Colour
 
@@ -81,9 +85,39 @@ diacritics render properly). Four weights are used and nothing else:
 
 ## Where the data lives
 
-`localStorage` on the device, under the key `ledger-v2`. Nothing leaves the phone,
-no account, no server. Favourites → **Export a backup file** writes a JSON you can restore later.
-Clearing Chrome site data wipes it, so export before you do that.
+In a Cloudflare D1 database that only the Worker can reach, plus a working copy on
+each device where you are logged in (`localStorage`, key `ledger-cloud`). Changes are
+stored on the device at once and sent about a second later. Offline they wait and are
+sent when the connection is back. An open app also looks for changes every minute.
+
+The data is stored in small pieces (one meal, one weight, one profile field …), so two
+devices only touch the same thing when they really change the same thing. Then:
+
+| What happened | Result |
+|---|---|
+| Both added food, exercises or favourites | Everything is kept. |
+| Both changed the same value | The later change is used. The other one is kept under Favourites → **Needs a look**, where you can choose it instead. |
+| One changed it, the other deleted it | The changed one stays. |
+
+"Later" goes by the clock of each device.
+
+**Logging out** removes the copy from that device, but only after everything is in the
+cloud. "Log out on all devices" ends the other sessions; the copy on those devices stays
+until you log out there or clear the site data. A session lasts 30 days.
+
+**Backups:** Favourites → **Export a backup file** writes everything as JSON. **Add data from
+a backup file** adds what is missing and never replaces or deletes anything. So entries that
+you deleted after the backup come back.
+
+**Data from before the login** (keys `ledger-v2`, `ledger-v1`) is only read, never changed.
+The app offers to upload it, and deletes it only when you press the button for it.
+
+## Login
+
+The username and password exist only as the Worker secrets `LEDGER_USERNAME` and
+`LEDGER_PASSWORD`. Without them the app stays locked. After 5 wrong tries from one
+connection the login is blocked for 15 minutes; all connections together get 100 tries an
+hour. Changing the password logs every device out.
 
 ## The maths
 
@@ -161,16 +195,10 @@ category unchecked when saving falls back to Main. Meals logged to the day's
 ledger don't carry categories themselves — only the reusable favourites do,
 since that's what the chips are filtering.
 
-## Turning it into a Play Store APK
+## Android app
 
-Wrap it with Capacitor:
-
-```bash
-npm i -D @capacitor/cli && npx cap init ledger com.you.ledger
-npm i @capacitor/core @capacitor/android
-mkdir www && cp index.html manifest.webmanifest sw.js icon-*.png www/
-npx cap add android && npx cap sync && npx cap open android
-```
-
-Set `webDir: 'www'` in `capacitor.config.json`. You get a real APK with the same code.
-Bedrock is unchanged, so a PWA and the APK share one codebase.
+An Android app that only opens the address (a Trusted Web Activity, made with
+[PWABuilder](https://www.pwabuilder.com) or Bubblewrap) works with the login.
+`.well-known/assetlinks.json` connects the app to the address and stays public for that.
+Copying the files into an app (Capacitor) does not work any more, because the app has to
+be opened from the address where its login and data are.
