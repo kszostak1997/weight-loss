@@ -42,8 +42,8 @@ database ID is wrong.
 
 ## 6. Set your username and password
 
-1. Let your password manager create a password: random, 20 characters or more. Do not use a short
-   one that you can remember. The minimum is 14 characters.
+1. Choose a password. The app accepts 3 characters or more, but anybody can open the login page and
+   try 100 passwords an hour: 3 letters last about a week, 8 random characters practically forever.
 2. Cloudflare → `weight-loss` → **Settings** → **Variables and Secrets** → **Add**.
 3. Type **Secret**, name `LEDGER_USERNAME`, value: your username.
 4. **Add variable**: type **Secret**, name `LEDGER_PASSWORD`, value: your password.
